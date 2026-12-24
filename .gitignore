@@ -1,0 +1,60 @@
+# ── Dependencies & build output ─────────────────────────────
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.turbo/
+.vercel/
+
+# ── Your data: never commit ─────────────────────────────────
+# accounts.db, users/<id>/thuwi.db, the session secret (.auth-secret), legacy thuwi.db
+/data/
+/backups/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.db.gz
+*.sqlite
+*.sqlite3
+
+# ── Secrets ─────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+deploy/.env.production
+secrets.txt
+*.secret
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+# Cloudflare tunnel credentials, if one is ever copied here
+.cloudflared/
+cloudflared*.json
+
+# ── Logs & runtime files ────────────────────────────────────
+/logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.pid
+
+# ── Editors, OS & tooling ───────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.claude/settings.local.json
+*.local

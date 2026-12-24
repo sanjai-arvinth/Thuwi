@@ -1,0 +1,31 @@
+# Production overlay: Caddy in front with automatic HTTPS, secure cookies.
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.prod.yml up -d --build
+services:
+  thuwi:
+    ports: !reset []          # not published — only Caddy can reach it
+    expose:
+      - "3000"
+    environment:
+      COOKIE_SECURE: "true"
+      SEED_DEMO_DATA: "false"     # production starts with a clean workspace
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: thuwi-caddy
+    restart: unless-stopped
+    depends_on:
+      - thuwi
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      THUWI_DOMAIN: ${THUWI_DOMAIN:-thuwi.sanjaiarvinth.in}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro   # paths resolve from the project root
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,11 @@
+# Caddy fetches and renews a Let's Encrypt certificate automatically.
+{$THUWI_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy thuwi:3000
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+}

@@ -1,0 +1,22 @@
+# Publish Thuwi from this computer at https://<THUWI_DOMAIN> through a Cloudflare Tunnel.
+# No router or port forwarding: cloudflared dials out to Cloudflare, which serves HTTPS.
+#
+# start.ps1 / start.sh add this file automatically when CLOUDFLARE_TUNNEL_TOKEN is set in .env.
+# By hand:  docker compose -f docker-compose.yml -f deploy/docker-compose.tunnel.yml up -d
+services:
+  thuwi:
+    # Plain HTTP only for this computer itself; everyone else comes in through the tunnel.
+    ports: !override
+      - "127.0.0.1:${THUWI_PORT:-3000}:3000"
+    environment:
+      COOKIE_SECURE: "true" # the public side is HTTPS (localhost still works in modern browsers)
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: thuwi-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env (README → Host from your laptop)}
+    depends_on:
+      - thuwi

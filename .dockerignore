@@ -1,0 +1,12 @@
+node_modules
+.next
+data
+.env
+.env.*
+!.env.example
+.git
+*.log
+backups
+logs
+secrets.txt
+*.secret

@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="Thuwi: plan like Linear, level up like an RPG">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d0e11"/>
+      <stop offset="1" stop-color="#151726"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.22" cy="0.35" r="0.6">
+      <stop offset="0" stop-color="#5e6ad2" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#5e6ad2" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.85" cy="0.9" r="0.5">
+      <stop offset="0" stop-color="#e5b54b" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#e5b54b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="xp" x1="0" x2="1">
+      <stop offset="0" stop-color="#5e6ad2"/>
+      <stop offset="1" stop-color="#8f98f5"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f5cd6a"/>
+      <stop offset="1" stop-color="#b8862b"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.035"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="400" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="400" rx="24" fill="url(#grid)"/>
+  <rect width="1280" height="400" rx="24" fill="url(#glow)"/>
+  <rect width="1280" height="400" rx="24" fill="url(#glow2)"/>
+
+  <!-- logo -->
+  <g transform="translate(96 104)">
+    <rect width="88" height="88" rx="22" fill="#13141a" stroke="#2a2c3a"/>
+    <path d="M25 31h38M44 31v36" stroke="#7c86f0" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="63" cy="61" r="7" fill="#e5b54b"/>
+  </g>
+
+  <text x="96" y="262" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="76" font-weight="700" fill="#f2f3f7" letter-spacing="-2">Thuwi</text>
+  <text x="98" y="306" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="26" fill="#9da1b4">Plan like Linear. Level up like an RPG.</text>
+  <text x="98" y="342" font-family="'JetBrains Mono', Consolas, ui-monospace, monospace" font-size="15" fill="#6b6f85">issues · focus timer · habits · ranks · cloud sync</text>
+
+  <!-- floating card: issue -->
+  <g transform="translate(720 70)">
+    <rect width="440" height="76" rx="14" fill="#13141a" stroke="#262838"/>
+    <circle cx="30" cy="38" r="9" fill="none" stroke="#e5b54b" stroke-width="2.5"/>
+    <path d="M30 29a9 9 0 0 1 0 18z" fill="#e5b54b"/>
+    <text x="52" y="33" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" fill="#6b6f85">STU-115 · LLM Research</text>
+    <text x="52" y="55" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="17" fill="#e6e7ee">Reproduce a tiny GPT on Shakespeare</text>
+    <rect x="356" y="24" width="68" height="28" rx="8" fill="#5e6ad2"/>
+    <text x="390" y="43" text-anchor="middle" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" fill="#fff">25:00</text>
+  </g>
+
+  <!-- floating card: rank -->
+  <g transform="translate(720 162)">
+    <rect width="212" height="150" rx="14" fill="#13141a" stroke="#262838"/>
+    <path d="M40 30l26 10v22c0 18-12 28-26 34-14-6-26-16-26-34V40z" fill="url(#shield)"/>
+    <path d="M30 56l10 8 12-14" fill="none" stroke="#5b3d0a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="82" y="54" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="20" font-weight="700" fill="#f5cd6a">Gold II</text>
+    <text x="82" y="76" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="13" fill="#7f8399">4h 12m today</text>
+    <g transform="translate(22 108)" fill="#5e6ad2">
+      <rect x="0" y="14" width="14" height="16" rx="3" opacity="0.45"/>
+      <rect x="20" y="6" width="14" height="24" rx="3" opacity="0.6"/>
+      <rect x="40" y="18" width="14" height="12" rx="3" opacity="0.4"/>
+      <rect x="60" y="0" width="14" height="30" rx="3" opacity="0.8"/>
+      <rect x="80" y="10" width="14" height="20" rx="3" opacity="0.55"/>
+      <rect x="100" y="4" width="14" height="26" rx="3" opacity="0.7"/>
+      <rect x="120" y="-6" width="14" height="36" rx="3" fill="#8f98f5"/>
+      <rect x="140" y="12" width="14" height="18" rx="3" opacity="0.5"/>
+    </g>
+  </g>
+
+  <!-- floating card: stats -->
+  <g transform="translate(948 162)">
+    <rect width="212" height="150" rx="14" fill="#13141a" stroke="#262838"/>
+    <text x="22" y="40" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" fill="#8f98f5">LV 12</text>
+    <rect x="22" y="50" width="168" height="8" rx="4" fill="#232534"/>
+    <rect x="22" y="50" width="118" height="8" rx="4" fill="url(#xp)"/>
+    <text x="22" y="86" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" fill="#e06c75">HP</text>
+    <rect x="52" y="77" width="138" height="8" rx="4" fill="#232534"/>
+    <rect x="52" y="77" width="104" height="8" rx="4" fill="#e06c75"/>
+    <circle cx="30" cy="120" r="9" fill="none" stroke="#e5b54b" stroke-width="3"/>
+    <text x="48" y="126" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="18" font-weight="700" fill="#f2f3f7">1,240</text>
+    <text x="108" y="126" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="13" fill="#7f8399">gold</text>
+    <text x="150" y="126" font-family="Inter, 'Segoe UI', system-ui, sans-serif" font-size="13" fill="#f0883e">18d</text>
+  </g>
+
+  <!-- heatmap strip -->
+  <g transform="translate(720 330)">
+    <g fill="#5e6ad2">
+      <rect x="0" width="12" height="12" rx="3" opacity="0.15"/><rect x="16" width="12" height="12" rx="3" opacity="0.35"/>
+      <rect x="32" width="12" height="12" rx="3" opacity="0.6"/><rect x="48" width="12" height="12" rx="3" opacity="0.2"/>
+      <rect x="64" width="12" height="12" rx="3" opacity="0.85"/><rect x="80" width="12" height="12" rx="3" opacity="0.5"/>
+      <rect x="96" width="12" height="12" rx="3" opacity="0.15"/><rect x="112" width="12" height="12" rx="3" opacity="0.7"/>
+      <rect x="128" width="12" height="12" rx="3" opacity="1"/><rect x="144" width="12" height="12" rx="3" opacity="0.4"/>
+      <rect x="160" width="12" height="12" rx="3" opacity="0.6"/><rect x="176" width="12" height="12" rx="3" opacity="0.25"/>
+      <rect x="192" width="12" height="12" rx="3" opacity="0.9"/><rect x="208" width="12" height="12" rx="3" opacity="0.55"/>
+      <rect x="224" width="12" height="12" rx="3" opacity="0.3"/><rect x="240" width="12" height="12" rx="3" opacity="0.75"/>
+      <rect x="256" width="12" height="12" rx="3" opacity="1"/><rect x="272" width="12" height="12" rx="3" opacity="0.45"/>
+      <rect x="288" width="12" height="12" rx="3" opacity="0.65"/><rect x="304" width="12" height="12" rx="3" opacity="0.2"/>
+      <rect x="320" width="12" height="12" rx="3" opacity="0.85"/><rect x="336" width="12" height="12" rx="3" opacity="0.5"/>
+      <rect x="352" width="12" height="12" rx="3" opacity="0.95"/><rect x="368" width="12" height="12" rx="3" opacity="0.6"/>
+      <rect x="384" width="12" height="12" rx="3" opacity="0.35"/><rect x="400" width="12" height="12" rx="3" opacity="0.8"/>
+      <rect x="416" width="12" height="12" rx="3" opacity="1"/><rect x="432" width="12" height="12" rx="3" opacity="0.4"/>
+    </g>
+  </g>
+</svg>

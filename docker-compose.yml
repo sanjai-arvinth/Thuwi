@@ -1,0 +1,48 @@
+# Local: `./start.ps1` (Windows) or `./start.sh` — or `docker compose up -d --build` → http://localhost:3000
+# Values come from your shell or a `.env` file next to this one.
+services:
+  thuwi:
+    build: .
+    image: thuwi:latest
+    container_name: thuwi
+    restart: unless-stopped
+    # Give the shutdown backup time to finish on `docker compose stop/down`.
+    stop_grace_period: 20s
+    # Only this machine can reach the app (the Cloudflare Tunnel connects locally).
+    # Set THUWI_BIND=0.0.0.0 in .env to open it to your LAN, e.g. for your phone.
+    ports:
+      - "${THUWI_BIND:-127.0.0.1}:${THUWI_PORT:-3000}:3000"
+    # Least privilege: no Linux capabilities, no privilege escalation, no extra processes.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    environment:
+      DATABASE_URL: file:/app/data/thuwi.db
+      TZ: ${TZ:-Asia/Kolkata}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
+      # ── Accounts (sign up at /signup; README → Accounts) ──
+      ALLOW_SIGNUP: ${ALLOW_SIGNUP:-true}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # ── Backups (see README → Backups) ──
+      BACKUP_DIR: /app/backups
+      BACKUP_DIR_LABEL: ${THUWI_BACKUP_DIR:-./backups} (on the host)
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
+      BACKUP_S3_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+      BACKUP_S3_PREFIX: ${BACKUP_S3_PREFIX:-thuwi/}
+      SYNC_INTERVAL_MINUTES: ${SYNC_INTERVAL_MINUTES:-2}
+      THUWI_DEVICE_NAME: ${THUWI_DEVICE_NAME:-docker}
+    volumes:
+      # The live database lives in a Docker volume (fast, safe for SQLite locking)…
+      - thuwi-data:/app/data
+      # …and compressed backups land in a normal folder on your machine, outside Docker,
+      # so `docker compose down -v` can never take them with it. Point THUWI_BACKUP_DIR
+      # at a Google Drive / OneDrive folder for a free automatic cloud copy.
+      - ${THUWI_BACKUP_DIR:-./backups}:/app/backups
+
+volumes:
+  thuwi-data:

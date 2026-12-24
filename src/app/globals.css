@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-bg: #0d0e11;
+  --color-surface: #13141a;
+  --color-surface-2: #191a21;
+  --color-surface-3: #20212a;
+  --color-line: #23252e;
+  --color-line-soft: #1b1c23;
+  --color-fg: #e6e6eb;
+  --color-fg-2: #b4b8c0;
+  --color-muted: #8a8f98;
+  --color-faint: #5c606b;
+
+  --color-accent: #5e6ad2;
+  --color-accent-2: #7c86f0;
+  --color-xp: #8b93ff;
+  --color-gold: #e5b54b;
+  --color-hp: #e5484d;
+  --color-flame: #f76b15;
+  --color-ok: #4cb782;
+  --color-warn: #f2c94c;
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  --animate-pulse-ring: pulse-ring 2.4s ease-out infinite;
+  --animate-flicker: flicker 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-accent) 55%, transparent); }
+  70% { box-shadow: 0 0 0 10px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes flicker {
+  0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  30% { opacity: 0.75; transform: scale(0.94) rotate(-3deg); }
+  60% { opacity: 0.95; transform: scale(1.04) rotate(2deg); }
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01", "ss03";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-accent) 40%, transparent);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2a2c36 transparent;
+}
+
+/* In the base layer so a component can opt out (e.g. inputs whose wrapper shows focus). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-accent) 70%, transparent);
+    outline-offset: 1px;
+    border-radius: 4px;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Markdown (issue descriptions, comments) */
+.prose-thuwi {
+  color: var(--color-fg-2);
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.prose-thuwi > * + * { margin-top: 0.6em; }
+.prose-thuwi h1, .prose-thuwi h2, .prose-thuwi h3 { color: var(--color-fg); font-weight: 600; line-height: 1.3; margin-top: 1.1em; }
+.prose-thuwi h1 { font-size: 1.35em; }
+.prose-thuwi h2 { font-size: 1.15em; }
+.prose-thuwi h3 { font-size: 1.02em; }
+.prose-thuwi a { color: var(--color-accent-2); text-decoration: underline; text-underline-offset: 2px; }
+.prose-thuwi strong { color: var(--color-fg); font-weight: 600; }
+.prose-thuwi ul { list-style: disc; padding-left: 1.25em; }
+.prose-thuwi ol { list-style: decimal; padding-left: 1.25em; }
+.prose-thuwi li + li { margin-top: 0.2em; }
+.prose-thuwi li:has(> input[type="checkbox"]) { list-style: none; margin-left: -1.25em; }
+.prose-thuwi input[type="checkbox"] { accent-color: var(--color-accent); margin-right: 0.45em; vertical-align: -1px; }
+.prose-thuwi code { font-family: var(--font-mono); font-size: 0.86em; background: var(--color-surface-3); padding: 0.1em 0.35em; border-radius: 4px; color: var(--color-fg); }
+.prose-thuwi pre { background: var(--color-bg); border: 1px solid var(--color-line); border-radius: 8px; padding: 0.8em 1em; overflow-x: auto; }
+.prose-thuwi pre code { background: none; padding: 0; }
+.prose-thuwi blockquote { border-left: 2px solid var(--color-line); padding-left: 0.9em; color: var(--color-muted); }
+.prose-thuwi hr { border-color: var(--color-line); }
+.prose-thuwi table { border-collapse: collapse; }
+.prose-thuwi th, .prose-thuwi td { border: 1px solid var(--color-line); padding: 0.3em 0.6em; }
+
+/* cmdk */
+[cmdk-item][data-selected="true"] { background: var(--color-surface-3); color: var(--color-fg); }
+[cmdk-group-heading] { padding: 8px 12px 4px; font-size: 11px; color: var(--color-faint); font-weight: 500; }
