@@ -15,6 +15,7 @@ Track issues, time every focus session, keep your streaks, climb a daily rank an
 ![SQLite](https://img.shields.io/badge/SQLite-Drizzle-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Tunnel_%2B_R2-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)
+![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=for-the-badge)
 
 [**Features**](#-features) · [**Start it**](#start-it) · [**How the game works**](#how-the-game-works) · [**Host it**](#host-from-your-laptop-free-cloudflare-tunnel) · [**Security**](#security) · [**Backups**](#backups)
 
@@ -557,3 +558,7 @@ Your data is tiny, so any of these will hold years of history.
 | `THUWI_DOMAIN` | `thuwi.sanjaiarvinth.in` | your public address (Caddy on a server; printed by the start script with a tunnel) |
 | `CLOUDFLARE_TUNNEL_TOKEN` | — | publish through a dashboard tunnel, with cloudflared in Docker |
 | `CLOUDFLARE_TUNNEL_NAME` | `thuwi` | the named tunnel `start.ps1` runs with cloudflared installed on this computer |
+
+## License
+
+[Apache License 2.0](LICENSE)
