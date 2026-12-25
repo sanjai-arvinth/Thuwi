@@ -17,7 +17,7 @@ Track issues, time every focus session, keep your streaks, climb a daily rank an
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-Tunnel_%2B_R2-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=for-the-badge)
 
-[**Features**](#-features) · [**Start it**](#start-it) · [**How the game works**](#how-the-game-works) · [**Host it**](#host-from-your-laptop-free-cloudflare-tunnel) · [**Security**](#security) · [**Backups**](#backups)
+[**Features**](#-features) · [**Commands**](#-commands) · [**Start it**](#start-it) · [**How the game works**](#how-the-game-works) · [**Host it**](#host-from-your-laptop-free-cloudflare-tunnel) · [**Security**](#security) · [**Backups**](#backups)
 
 </div>
 
@@ -109,6 +109,102 @@ B2): log in on a new device and everything comes back.
 </details>
 
 ---
+
+## 🧰 Commands
+
+Everything you need day to day, in one place. Run them from the project folder (`F:\Thuwi`).
+Windows commands are for **PowerShell**; `start.cmd <flag>` does the same from a double-click or `cmd`.
+
+### ▶️ Start, stop & status
+
+| Windows (PowerShell) | macOS / Linux | What it does |
+| --- | --- | --- |
+| `.\start.ps1` *(or double-click `start.cmd`)* | `./start.sh` | Start Docker if needed, rebuild what changed, start Thuwi **and** the Cloudflare Tunnel, open the browser |
+| `.\start.ps1 -NoBrowser` | — | Same, without opening the browser |
+| `.\start.ps1 -Fast` | `./start.sh --fast` | Start without rebuilding (quickest) |
+| `.\start.ps1 -NoTunnel` | `./start.sh --no-tunnel` | Start Thuwi **local only**: stops the tunnel, so the public site goes offline |
+| `.\start.ps1 -Stop` | `./start.sh --stop` | Stop the tunnel **and** Thuwi (a final backup of every account is taken) |
+| `.\start.ps1 -Status` | `./start.sh --status` | Container health, whether the tunnel is up, latest backups |
+| `.\start.ps1 -Logs` | `./start.sh --logs` | Follow the server logs (`Ctrl+C` to leave) |
+| `.\start.ps1 -Backup` | `./start.sh --backup` | Back up every account right now |
+| `.\start.ps1 -Dev` | `./start.sh --dev` | Run without Docker, with hot reload (for coding) |
+
+Local address: **http://localhost:3000** · public address: **https://thuwi.sanjaiarvinth.in** (while the tunnel runs).
+
+### 🌐 Cloudflare Tunnel
+
+| Command | What it does |
+| --- | --- |
+| `.\start.ps1` / `.\start.ps1 -NoTunnel` | Go public / go private (the script runs cloudflared hidden in the background) |
+| `Get-Content logs\cloudflared.log -Tail 20 -Wait` | Watch the tunnel log |
+| `Get-Process cloudflared` | Is any cloudflared running? (the script's own PID is in `logs\cloudflared.pid`) |
+| `cloudflared tunnel list` | Your tunnels and how many connections each has |
+| `cloudflared tunnel info thuwi` | Connector details for the `thuwi` tunnel |
+| `cloudflared tunnel run thuwi` | Run the tunnel by hand in a terminal (not needed with `start.ps1`) |
+| `cloudflared tunnel route dns thuwi thuwi.sanjaiarvinth.in` | One-time: point the subdomain at the tunnel |
+
+### 👤 Accounts (sign-up is off)
+
+| Command | What it does |
+| --- | --- |
+| `docker exec thuwi node scripts/user.mjs list` | List accounts and their last login |
+| `docker exec thuwi node scripts/user.mjs add alice` | Create an account with a strong random password (printed once) |
+| `docker exec thuwi node scripts/user.mjs add alice 'my-password'` | Create an account with a password you choose (8+ characters) |
+| `docker exec thuwi node scripts/user.mjs passwd alice` | New password for `alice` and sign her out everywhere (add `'pass'` to choose it) |
+| `npm run user -- list` *(also `add`, `passwd`)* | The same without Docker, on `./data` |
+
+In the app: **Settings → Account** to rename, change password, *Log out* or *Log out everywhere*.
+
+### 💾 Backups & data
+
+| Command / place | What it does |
+| --- | --- |
+| **Settings → Backups → Back up now** | Snapshot your account (also pushed to the cloud vault if set up) |
+| **Settings → Backups → Restore latest / Restore from file…** | Roll your account back (a safety backup is taken first) |
+| **Settings → Backups → Sync now / Restore from cloud** | Push to / pull from the R2 cloud vault |
+| `.\start.ps1 -Backup` | Back up every account from the terminal |
+| `dir backups\<username>` | Your compressed backups on disk (`.db.gz`) |
+| **Settings → Start fresh** (type `RESET`) | Wipe your own account's data (a full backup is saved first) |
+
+### 🛠️ Development (Node, no Docker)
+
+| Command | What it does |
+| --- | --- |
+| `npm install` | Install dependencies |
+| `npm run dev` | Dev server with hot reload → http://localhost:3000 |
+| `npm run build` then `npm start` | Production build and server |
+| `npm run typecheck` | TypeScript check |
+| `npm run db:migrate -- <username>` | Apply migrations to one account |
+| `npm run db:seed -- <username>` | Fill an empty account with demo data |
+| `npm run db:reset -- <username>` | Wipe one account and refill it with demo data (stop the server first) |
+| `npm run db:generate` | New SQL migration after editing `src/db/schema.ts` |
+| `npm run db:studio` | Browse a database with Drizzle Studio |
+| `npm audit --omit=dev` | Check production dependencies for known vulnerabilities |
+
+### 🐳 Docker directly
+
+| Command | What it does |
+| --- | --- |
+| `docker compose up -d --build` | Build and start (what `start.ps1` runs) |
+| `docker compose ps` | Is the container up and healthy? |
+| `docker compose logs -f --tail 100 thuwi` | Follow logs |
+| `docker compose restart thuwi` | Restart (snapshots every account on the way down) |
+| `docker compose stop` | Stop, keeping all data |
+| `docker compose down` | Remove the container; data stays in the `thuwi-data` volume |
+| `docker exec -it thuwi sh` | Shell inside the container |
+| ⚠️ `docker compose down -v` | **Deletes the live data volume.** Backups in `./backups` survive, but avoid this |
+
+### 📦 Update & publish (git)
+
+| Command | What it does |
+| --- | --- |
+| `git status` | What changed |
+| `git add -A` then `git commit -m "message"` | Save a version locally |
+| `git push` | Upload to GitHub |
+| `git pull` then `.\start.ps1` | Get the latest code and rebuild |
+| `git log --oneline` | History |
+
+`.env`, `data/`, `backups/`, `logs/` and `test-accounts.txt` are git-ignored, so they never reach GitHub.
 
 ## Start it
 
