@@ -420,6 +420,17 @@ and a password (8+ characters). Then log in at **/login** with the same pair fro
   signs out every other device.
 - **Public server?** Set `ALLOW_SIGNUP=false` once your account exists.
 
+**Add accounts while sign-up is off** (for a friend, or test accounts), from the computer running Thuwi:
+
+```bash
+docker exec thuwi node scripts/user.mjs add alice          # prints a strong random password
+docker exec thuwi node scripts/user.mjs add alice 'my-pass' # or choose one (8+ characters)
+docker exec thuwi node scripts/user.mjs passwd alice        # new password; signs alice out everywhere
+docker exec thuwi node scripts/user.mjs list
+```
+
+Without Docker, use `npm run user -- add alice` (works on `./data`, or `DATA_DIR`).
+
 ## Security
 
 Thuwi is built to sit on the public internet behind a Cloudflare Tunnel (or Caddy). What's in place:

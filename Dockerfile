@@ -27,6 +27,7 @@ ENV NODE_ENV=production \
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
+COPY --from=build --chown=node:node /app/scripts/user.mjs ./scripts/user.mjs
 # libsql picks its native binary with a dynamic require() that file tracing
 # can't follow — copy the loader and the platform binaries explicitly.
 COPY --from=build --chown=node:node /app/node_modules/libsql ./node_modules/libsql

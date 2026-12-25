@@ -28,6 +28,7 @@ next-env.d.ts
 !.env.example
 deploy/.env.production
 secrets.txt
+test-accounts.txt
 *.secret
 *.pem
 *.key

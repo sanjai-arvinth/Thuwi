@@ -10,3 +10,4 @@ backups
 logs
 secrets.txt
 *.secret
+test-accounts.txt
