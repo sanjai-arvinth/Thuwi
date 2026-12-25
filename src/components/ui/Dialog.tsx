@@ -35,7 +35,7 @@ export function Dialog({
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div className={cn("fixed inset-0 z-[70] flex justify-center px-4", top ? "items-start pt-[12vh]" : "items-center")}>
+        <div className={cn("fixed inset-0 z-[70] flex justify-center px-3 sm:px-4", top ? "items-start pt-[max(env(safe-area-inset-top),0.75rem)] sm:pt-[12vh]" : "items-center")}>
           <motion.div
             className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
             initial={{ opacity: 0 }}
@@ -52,7 +52,7 @@ export function Dialog({
             exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
             className={cn(
-              "relative w-full max-w-xl overflow-hidden rounded-xl border border-line bg-surface shadow-2xl shadow-black/60",
+              "relative max-h-[calc(100dvh-1.5rem)] w-full max-w-xl overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface shadow-2xl shadow-black/60 sm:max-h-[calc(100dvh-4rem)]",
               className,
             )}
           >

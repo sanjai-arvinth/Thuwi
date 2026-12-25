@@ -14,7 +14,7 @@ import { AnimatedNumber } from "../ui/AnimatedNumber";
 function Bar({ value, max, color, pulseKey }: { value: number; max: number; color: string; pulseKey: number }) {
   const pct = Math.max(0, Math.min(100, (value / Math.max(1, max)) * 100));
   return (
-    <div className="relative h-1.5 w-16 overflow-hidden rounded-full bg-surface-3">
+    <div className="relative h-1.5 w-16 overflow-hidden rounded-full bg-surface-3 max-lg:hidden">
       <motion.div
         className="absolute inset-y-0 left-0 rounded-full"
         style={{ background: color }}
@@ -43,9 +43,9 @@ function RankChip() {
     ? `Today's rank: ${r.rank.name} · ${r.minsToNext}m more focus to ${r.next.name}`
     : `Today's rank: ${r.rank.name} — the top of the ladder!`;
   return (
-    <Link href="/" title={title} className="flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-surface-2">
+    <Link href="/" title={title} className="flex h-7 items-center gap-1.5 rounded-md px-2 hover:bg-surface-2 max-lg:px-1">
       <RankBadge rank={r.rank} size={16} />
-      <span className="flex flex-col gap-[3px]">
+      <span className="flex flex-col gap-[3px] max-lg:hidden">
         <span className="text-2xs font-medium leading-none" style={{ color: L.light }}>
           {r.rank.name}
         </span>
@@ -67,7 +67,7 @@ export function Hud() {
   const { data: p } = usePlayer();
   const pulse = useFx((s) => s.pulse);
   const floaters = useFx((s) => s.floaters);
-  if (!p) return <div className="h-7 w-80" />;
+  if (!p) return <div className="h-7 w-40 lg:w-80" />;
 
   const warn = !p.today.qualified;
   const focusMin = Math.floor(p.today.focusSec / 60);
@@ -77,7 +77,7 @@ export function Hud() {
     : `Today's goal met · best streak ${p.bestStreak} days · XP ×${p.multiplier.toFixed(2)}`;
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-0.5 lg:gap-1">
       <RankChip />
       {/* Streak */}
       <motion.div
@@ -87,7 +87,7 @@ export function Hud() {
         transition={{ type: "spring", stiffness: 400, damping: 12 }}
         title={streakTitle}
         className={cn(
-          "flex h-7 items-center gap-1.5 rounded-md px-2 tabular",
+          "flex h-7 items-center gap-1.5 rounded-md px-2 tabular max-lg:gap-1 max-lg:px-1",
           warn ? "text-muted hover:bg-surface-2" : "text-flame hover:bg-flame/10",
         )}
       >
@@ -99,28 +99,29 @@ export function Hud() {
           {warn && <span className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-warn" />}
         </span>
         <AnimatedNumber value={p.streak} className="font-mono text-xs font-medium" />
-        {p.multiplier > 1 && <span className="font-mono text-2xs text-faint">×{p.multiplier.toFixed(2)}</span>}
+        {p.multiplier > 1 && <span className="font-mono text-2xs text-faint max-lg:hidden">×{p.multiplier.toFixed(2)}</span>}
       </motion.div>
 
       {/* HP */}
-      <div className="relative flex h-7 items-center gap-1.5 rounded-md px-2" title={`Health ${p.hp}/${p.maxHp}`}>
+      <div className="relative flex h-7 items-center gap-1.5 rounded-md px-2 max-lg:gap-1 max-lg:px-1" title={`Health ${p.hp}/${p.maxHp}`}>
         <Heart className={cn("size-3.5", p.hp / p.maxHp < 0.3 ? "fill-hp text-hp" : "text-hp")} />
+        <span className="font-mono text-xs tabular lg:hidden">{Math.round(p.hp)}</span>
         <Bar value={p.hp} max={p.maxHp} color="var(--color-hp)" pulseKey={pulse.hp} />
         <Floaters items={floaters.filter((f) => f.tone === "hp" || f.tone === "heal")} />
       </div>
 
       {/* Level + XP */}
       <div
-        className="relative flex h-7 items-center gap-1.5 rounded-md px-2"
+        className="relative flex h-7 items-center gap-1.5 rounded-md px-2 max-lg:px-1"
         title={`Level ${p.level} · ${p.xpIntoLevel}/${p.xpForNext} XP · ${p.totalXp} total · today ${formatDuration(p.today.focusSec)} focused`}
       >
-        <span className="rounded bg-accent/15 px-1 font-mono text-2xs font-semibold text-xp">LV {p.level}</span>
+        <span className="whitespace-nowrap rounded bg-accent/15 px-1 font-mono text-2xs font-semibold text-xp">LV {p.level}</span>
         <Bar value={p.xpIntoLevel} max={p.xpForNext} color="linear-gradient(90deg,#5e6ad2,#8b93ff)" pulseKey={pulse.xp} />
         <Floaters items={floaters.filter((f) => f.tone === "xp")} />
       </div>
 
       {/* Gold */}
-      <div className="relative flex h-7 items-center gap-1.5 rounded-md px-2 tabular" title="Gold — spend it in the Shop">
+      <div className="relative flex h-7 items-center gap-1.5 rounded-md px-2 tabular max-lg:gap-1 max-lg:px-1" title="Gold — spend it in the Shop">
         <Coins className="size-3.5 text-gold" />
         <motion.span
           key={`g${pulse.gold}`}

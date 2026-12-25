@@ -103,7 +103,7 @@ export function BarTimer({ target, totalSec, label }: { target: Target; totalSec
           </span>
         )}
         {active && (
-          <span className="font-mono text-2xs text-faint" title="Total logged">
+          <span className="font-mono text-2xs text-faint max-sm:hidden" title="Total logged">
             Σ {formatDuration(totalSec)}
           </span>
         )}
@@ -115,15 +115,17 @@ export function BarTimer({ target, totalSec, label }: { target: Target; totalSec
             onClick={() => t.toggle(target)}
             className="flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-xs text-fg-2 hover:text-fg"
             title="Space"
+            aria-label={running ? "Pause" : "Resume"}
           >
             {running ? <Pause className="size-3" fill="currentColor" /> : <Play className="size-3" fill="currentColor" />}
-            {running ? "Pause" : "Resume"}
+            <span className="max-sm:hidden">{running ? "Pause" : "Resume"}</span>
           </button>
           <button
             onClick={t.stop}
+            aria-label="Stop"
             className="flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-xs text-fg-2 hover:text-fg"
           >
-            <Square className="size-2.5" fill="currentColor" /> Stop
+            <Square className="size-2.5" fill="currentColor" /> <span className="max-sm:hidden">Stop</span>
           </button>
         </>
       ) : (

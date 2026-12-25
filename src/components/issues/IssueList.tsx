@@ -51,7 +51,7 @@ export function IssueList({
           const isCollapsed = collapsed[status];
           return (
             <section key={status}>
-              <div className="group sticky top-0 z-10 flex h-9 items-center gap-2 border-y border-line-soft bg-surface-2/90 px-5 backdrop-blur">
+              <div className="group sticky top-0 z-10 flex h-9 items-center gap-2 border-y border-line-soft bg-surface-2/90 px-5 backdrop-blur max-sm:px-3">
                 <button
                   onClick={() => setCollapsed((c) => ({ ...c, [status]: !c[status] }))}
                   className="flex items-center gap-2 text-[13px] text-fg"
@@ -109,7 +109,7 @@ function IssueRow({ issue, project, showProject }: { issue: IssueDTO; project?: 
       onMouseEnter={() => select(issue.id)}
       onClick={() => router.push(`/issue/${issue.identifier}`)}
       className={cn(
-        "group/row relative flex cursor-default items-center gap-2 overflow-hidden border-b border-line-soft px-5 text-[13px]",
+        "group/row relative flex cursor-default items-center gap-2 overflow-hidden border-b border-line-soft px-5 text-[13px] max-sm:px-3",
         selected ? "bg-surface-2" : "hover:bg-surface-2/60",
       )}
     >
@@ -134,7 +134,7 @@ function IssueRow({ issue, project, showProject }: { issue: IssueDTO; project?: 
           }}
         />
       </div>
-      <span className="w-16 shrink-0 font-mono text-2xs text-faint">{issue.identifier}</span>
+      <span className="w-16 shrink-0 font-mono text-2xs text-faint max-sm:hidden">{issue.identifier}</span>
       <div onClick={(e) => e.stopPropagation()} className="flex items-center">
         <StatusPicker
           value={issue.status}
@@ -157,8 +157,8 @@ function IssueRow({ issue, project, showProject }: { issue: IssueDTO; project?: 
           {project.name}
         </span>
       )}
-      <RowTimer target={{ issueId: issue.id }} totalSec={issue.timeSec} className="w-16 justify-end" />
-      <span className="w-12 shrink-0 text-right text-2xs text-faint">{shortDate(issue.createdAt)}</span>
+      <RowTimer target={{ issueId: issue.id }} totalSec={issue.timeSec} className="w-16 justify-end max-sm:w-auto" />
+      <span className="w-12 shrink-0 text-right text-2xs text-faint max-sm:hidden">{shortDate(issue.createdAt)}</span>
     </motion.div>
   );
 }

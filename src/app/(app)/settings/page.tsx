@@ -20,13 +20,14 @@ import { toastError } from "@/lib/fx";
 import type { BackupStatusDTO } from "@/lib/types";
 import { useFx } from "@/stores/fx";
 import { PROJECT_COLORS } from "@/lib/constants";
+import { Switch } from "@/components/ui/Switch";
 import { cn } from "@/lib/utils";
 import { rankStorageKey } from "@/components/game/RankUp";
 import { sfx } from "@/sfx/sound-engine";
 
 function Section({ title, desc, children }: { title: string; desc?: string; children: React.ReactNode }) {
   return (
-    <section className="grid grid-cols-1 gap-4 border-b border-line-soft py-7 md:grid-cols-[220px_1fr]">
+    <section className="grid grid-cols-1 gap-4 border-b border-line-soft py-7 md:grid-cols-[220px_minmax(0,1fr)]">
       <div>
         <h2 className="text-[13px] font-medium text-fg">{title}</h2>
         {desc && <p className="mt-1 text-xs leading-relaxed text-muted">{desc}</p>}
@@ -231,17 +232,13 @@ export default function SettingsPage() {
 
 function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button
-      role="switch"
-      aria-checked={on}
-      onClick={() => {
+    <Switch
+      on={on}
+      onChange={(v) => {
         sfx().click();
-        onChange(!on);
+        onChange(v);
       }}
-      className={cn("relative h-5 w-9 rounded-full transition-colors", on ? "bg-accent" : "bg-surface-3")}
-    >
-      <span className={cn("absolute top-0.5 size-4 rounded-full bg-white shadow transition-transform", on ? "translate-x-4" : "translate-x-0.5")} />
-    </button>
+    />
   );
 }
 
@@ -531,7 +528,7 @@ function Backups() {
               </div>
               <div className="text-faint">
                 {b.intervalHours ? `Automatic every ${b.intervalHours}h when something changed` : "Automatic backups off"} · saved to{" "}
-                <span className="font-mono text-2xs text-muted">{b.dir}</span>
+                <span className="break-all font-mono text-2xs text-muted">{b.dir}</span>
               </div>
               <div className={cn("flex items-center gap-1", b.offsite.configured ? (b.offsite.lastError ? "text-hp" : "text-ok") : "text-faint")}>
                 {b.offsite.configured ? <Cloud className="size-3 shrink-0" /> : <CloudOff className="size-3 shrink-0" />}

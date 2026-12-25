@@ -24,6 +24,8 @@ interface UIState {
   /** Ordered issue ids currently rendered (for J/K navigation). */
   visibleIssueIds: number[];
   shortcutsOpen: boolean;
+  /** Phone layout: the slide-out navigation drawer. */
+  mobileNavOpen: boolean;
 
   toggleSidebar: () => void;
   setView: (scope: string, v: ViewMode) => void;
@@ -34,6 +36,7 @@ interface UIState {
   select: (id: number | null) => void;
   setVisible: (ids: number[]) => void;
   setShortcuts: (v: boolean) => void;
+  setMobileNav: (v: boolean) => void;
 }
 
 export const useUI = create<UIState>()(
@@ -48,6 +51,7 @@ export const useUI = create<UIState>()(
       selectedIssueId: null,
       visibleIssueIds: [],
       shortcutsOpen: false,
+      mobileNavOpen: false,
 
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setView: (scope, v) => set((s) => ({ views: { ...s.views, [scope]: v } })),
@@ -58,6 +62,7 @@ export const useUI = create<UIState>()(
       select: (id) => set({ selectedIssueId: id }),
       setVisible: (ids) => set({ visibleIssueIds: ids }),
       setShortcuts: (v) => set({ shortcutsOpen: v }),
+      setMobileNav: (v) => set({ mobileNavOpen: v }),
     }),
     {
       name: "thuwi:ui",

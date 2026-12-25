@@ -19,7 +19,8 @@ import {
   Zap,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useTouch } from "@/hooks/media";
 import { useActivity, useAddComment, useDeleteComment, useSettings } from "@/hooks/data";
 import { STATUSES, STATUS_META, type Status } from "@/lib/constants";
 import type { ActivityDTO } from "@/lib/types";
@@ -325,20 +326,36 @@ function Comment({ a, showIssue }: { a: ActivityDTO; showIssue?: boolean }) {
 function Composer({ issueId, projectId }: { issueId?: number; projectId?: number }) {
   const [body, setBody] = useState("");
   const [focused, setFocused] = useState(false);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const touch = useTouch();
+  const blurTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(blurTimer.current), []);
   const add = useAddComment();
   const submit = () => {
     if (!body.trim()) return;
     sfx().pop();
     add.mutate({ issueId, projectId, body });
     setBody("");
+    // Collapse now, not on the next tap: otherwise the page jumps under the finger and that tap misses.
+    clearTimeout(blurTimer.current);
+    setFocused(false);
+    ref.current?.blur();
   };
   return (
     <div className={cn("rounded-lg border bg-surface transition-colors", focused ? "border-[#33364a]" : "border-line")}>
       <textarea
+        ref={ref}
         value={body}
         onChange={(e) => setBody(e.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onFocus={() => {
+          clearTimeout(blurTimer.current);
+          setFocused(true);
+        }}
+        // Shrink a moment after focus leaves, so the tap that moved focus lands where it was aimed.
+        onBlur={() => {
+          clearTimeout(blurTimer.current);
+          blurTimer.current = setTimeout(() => setFocused(false), 250);
+        }}
         onKeyDown={(e) => {
           e.stopPropagation();
           if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -347,7 +364,7 @@ function Composer({ issueId, projectId }: { issueId?: number; projectId?: number
           }
         }}
         rows={focused || body ? 3 : 1}
-        placeholder="Log your progress… (markdown, Ctrl+Enter to post)"
+        placeholder={touch ? "Log your progress… (markdown)" : "Log your progress… (markdown, Ctrl+Enter to post)"}
         className="block w-full resize-none bg-transparent px-3.5 py-2.5 text-[13px] text-fg outline-none placeholder:text-faint"
       />
       {(focused || body) && (

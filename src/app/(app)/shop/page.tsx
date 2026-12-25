@@ -48,7 +48,7 @@ export default function ShopPage() {
           </div>
           <button
             onClick={() => setForm({ title: "", cost: "50", icon: "🎁" })}
-            className="flex h-8 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-xs text-fg-2 hover:text-fg"
+            className="flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-line bg-surface px-3 text-xs text-fg-2 hover:text-fg"
           >
             <Plus className="size-3.5" /> New reward
           </button>

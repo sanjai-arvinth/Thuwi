@@ -92,7 +92,7 @@ export default function ProjectPage() {
           <IssuesView scope={project.slug} issues={issues} projects={projects} defaultProjectId={project.id} />
         </div>
       ) : (
-        <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-10 px-8 py-8 lg:grid-cols-[1fr_260px]">
+        <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-10 px-8 py-8 max-sm:px-4 max-sm:py-6 lg:grid-cols-[minmax(0,1fr)_260px]">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-fg">{project.name}</h1>
             <div className="mt-4">

@@ -298,8 +298,8 @@ export function IssuesSolved({ issues }: { issues: IssueDTO[] }) {
   const shown = hover != null ? rows.find((r) => r.p === hover) : null;
 
   return (
-    <div className="flex items-center gap-6">
-      <div className="relative shrink-0" style={{ width: S, height: S }}>
+    <div className="flex items-center gap-6 max-[420px]:flex-col max-[420px]:items-stretch max-[420px]:gap-4">
+      <div className="relative shrink-0 max-[420px]:self-center" style={{ width: S, height: S }}>
         <svg width={S} height={S} className="-rotate-90">
           <circle cx={S / 2} cy={S / 2} r={R} fill="none" stroke="#23252e" strokeWidth="7" />
           {arcs.map((a, i) => (
@@ -328,7 +328,7 @@ export function IssuesSolved({ issues }: { issues: IssueDTO[] }) {
           {!shown && inProgress > 0 && <div className="mt-0.5 text-2xs text-faint">{inProgress} in progress</div>}
         </div>
       </div>
-      <div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 sm:grid-cols-2">
+      <div className="grid min-w-0 flex-1 grid-cols-1 gap-1.5 max-[420px]:grid-cols-2 sm:grid-cols-2">
         {rows.map((r) => (
           <div
             key={r.p}

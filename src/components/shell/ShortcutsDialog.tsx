@@ -49,7 +49,7 @@ export function ShortcutsDialog() {
   return (
     <Dialog open={open} onClose={() => set(false)} className="max-w-2xl">
       <div className="border-b border-line px-5 py-3.5 text-[14px] font-medium text-fg">Keyboard shortcuts</div>
-      <div className="grid grid-cols-2 gap-x-8 gap-y-5 p-5">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-5 p-5 sm:grid-cols-2">
         {GROUPS.map(([title, rows]) => (
           <div key={title}>
             <div className="mb-2 text-2xs font-medium uppercase tracking-wider text-faint">{title}</div>

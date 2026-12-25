@@ -200,7 +200,7 @@ export default function Dashboard() {
       </div>
 
       {/* Overview — one joined panel, LeetCode-style */}
-      <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-[1.25fr_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <Card title="Issues solved" right={<Link href="/issues" className="flex items-center gap-1 text-xs text-muted hover:text-fg">All issues <ArrowRight className="size-3" /></Link>}>
           <IssuesSolved issues={issues} />
         </Card>
@@ -238,7 +238,7 @@ export default function Dashboard() {
         {stats ? <Heatmap stats={stats} goalSec={goalSec} /> : <div className="h-32" />}
       </Card>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="space-y-3">
           <Card
             title="Today's dailies"

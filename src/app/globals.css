@@ -113,3 +113,27 @@ body {
 /* cmdk */
 [cmdk-item][data-selected="true"] { background: var(--color-surface-3); color: var(--color-fg); }
 [cmdk-group-heading] { padding: 8px 12px 4px; font-size: 11px; color: var(--color-faint); font-weight: 500; }
+
+/* Touch screens have no hover, so controls that only appear on hover stay visible there. */
+@media (hover: none) {
+  .group-hover\:opacity-100,
+  .group-hover\/item\:opacity-100 {
+    opacity: 1;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Keyboard-shortcut hints mean nothing without a keyboard. */
+  kbd {
+    display: none !important;
+  }
+}
+
+/* Phones: inputs at 16px stop iOS Safari from zooming in on focus. */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}

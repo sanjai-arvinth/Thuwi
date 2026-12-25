@@ -5,7 +5,8 @@ import {
   DndContext,
   DragOverlay,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useDroppable,
   useSensor,
   useSensors,
@@ -69,7 +70,9 @@ export function IssueBoard({
   }, [issues, activeId]);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    // Touch: press and hold to pick a card up, so a normal swipe still scrolls the board.
+    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
@@ -143,7 +146,7 @@ export function IssueBoard({
       onDragEnd={onDragEnd}
       onDragCancel={() => setActiveId(null)}
     >
-      <div className="flex h-full gap-3 overflow-x-auto p-4">
+      <div className="flex h-full gap-3 overflow-x-auto overscroll-x-contain p-4 max-md:snap-x max-md:snap-mandatory max-md:scroll-px-4 max-md:px-4">
         {statuses.map((s) => (
           <Column key={s} status={s} ids={cols[s]} onAdd={() => openCreate({ status: s, projectId: defaultProjectId })}>
             {cols[s].map((id) => {
@@ -169,7 +172,7 @@ export function IssueBoard({
 function Column({ status, ids, children, onAdd }: { status: Status; ids: number[]; children: React.ReactNode; onAdd: () => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: `col:${status}` });
   return (
-    <div className="flex w-[300px] shrink-0 flex-col">
+    <div className="flex w-[300px] shrink-0 snap-start flex-col max-md:w-[min(300px,calc(100vw-3.5rem))]">
       <div className="group flex h-8 items-center gap-2 px-1.5 text-[13px]">
         <StatusIcon status={status} />
         <span className="font-medium text-fg">{STATUS_META[status].label}</span>

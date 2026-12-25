@@ -386,7 +386,7 @@ export function CommandPalette() {
             </>
           )}
         </Command.List>
-        <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-2xs text-faint">
+        <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-2xs text-faint [@media(hover:none)]:hidden">
           <span className="flex items-center gap-1">
             <Kbd>↑</Kbd>
             <Kbd>↓</Kbd> navigate

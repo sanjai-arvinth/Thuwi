@@ -8,6 +8,7 @@ import { sfx } from "@/sfx/sound-engine";
 import { useFx } from "@/stores/fx";
 import { useUI } from "@/stores/ui";
 import { Dialog } from "../ui/Dialog";
+import { Switch } from "../ui/Switch";
 import { Kbd } from "../ui/Kbd";
 import { LabelPicker, PriorityPicker, ProjectPicker, StatusPicker } from "./pickers";
 
@@ -37,6 +38,13 @@ export function CreateIssueDialog() {
     setProjectId(defaults.projectId ?? projects.find((p) => !p.archived)?.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  // Opened before the projects had loaded (e.g. right after the app starts): pick one once they arrive.
+  useEffect(() => {
+    if (!open || projectId !== undefined) return;
+    const first = projects.find((p) => !p.archived);
+    if (first) setProjectId(defaults.projectId ?? first.id);
+  }, [open, projectId, projects, defaults.projectId]);
 
   const project = projects.find((p) => p.id === projectId);
 
@@ -99,20 +107,10 @@ export function CreateIssueDialog() {
         </div>
         <div className="flex items-center gap-3 border-t border-line px-4 py-2.5">
           <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-muted">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={more}
-              onClick={() => setMore((m) => !m)}
-              className={`relative h-4 w-7 rounded-full transition-colors ${more ? "bg-accent" : "bg-surface-3"}`}
-            >
-              <span
-                className={`absolute top-0.5 size-3 rounded-full bg-white transition-transform ${more ? "translate-x-3.5" : "translate-x-0.5"}`}
-              />
-            </button>
+            <Switch size="sm" on={more} onChange={setMore} />
             Create more
           </label>
-          <span className="ml-auto flex items-center gap-1 text-2xs text-faint">
+          <span className="ml-auto flex items-center gap-1 text-2xs text-faint [@media(hover:none)]:invisible">
             <Kbd>Ctrl</Kbd>
             <Kbd>↵</Kbd>
           </span>

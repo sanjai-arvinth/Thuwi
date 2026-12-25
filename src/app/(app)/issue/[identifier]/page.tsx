@@ -51,11 +51,11 @@ export default function IssuePage() {
         {project && (
           <Link href={`/projects/${project.slug}`} className="flex items-center gap-1.5 text-muted hover:text-fg">
             <span style={{ color: project.color }}>{project.icon}</span>
-            {project.name}
+            <span className="truncate max-sm:hidden">{project.name}</span>
           </Link>
         )}
         <ChevronRight className="size-3 text-faint" />
-        <span className="font-mono text-xs text-fg-2">{issue.identifier}</span>
+        <span className="whitespace-nowrap font-mono text-xs text-fg-2">{issue.identifier}</span>
         <button
           onClick={() => {
             void navigator.clipboard.writeText(window.location.href);
@@ -69,7 +69,7 @@ export default function IssuePage() {
         </button>
       </PageHeader>
 
-      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 lg:grid-cols-[1fr_280px]">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0 px-8 py-8 lg:px-12">
           <textarea
             ref={titleRef}

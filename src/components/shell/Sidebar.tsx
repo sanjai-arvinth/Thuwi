@@ -1,10 +1,10 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
-import { House, Layers, LogOut, PanelLeft, Plus, Repeat, Search, Settings, ShoppingBag, SquarePen } from "lucide-react";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { House, Layers, LogOut, PanelLeft, Plus, Repeat, Search, Settings, ShoppingBag, SquarePen, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useHabits, usePlayer, useProjectMutations, useProjects } from "@/hooks/data";
 import { PROJECT_COLORS } from "@/lib/constants";
 import { cn, formatDuration } from "@/lib/utils";
@@ -34,7 +34,7 @@ function NavItem({
       href={href}
       title={collapsed ? `${label}${hint ? ` (${hint})` : ""}` : undefined}
       className={cn(
-        "group relative flex h-7 items-center gap-2.5 rounded-md px-2 text-[13px] text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg",
+        "group relative flex h-7 items-center gap-2.5 rounded-md px-2 text-[13px] text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg max-md:h-10 max-md:text-sm",
         active && "bg-surface-2 text-fg",
         collapsed && "justify-center px-0",
       )}
@@ -60,7 +60,69 @@ function NavItem({
 
 export function Sidebar() {
   const collapsed = useUI((s) => s.sidebarCollapsed);
+  const mobileOpen = useUI((s) => s.mobileNavOpen);
+  const setMobileNav = useUI((s) => s.setMobileNav);
+  const path = usePathname();
+
+  // The drawer closes whenever you go somewhere.
+  useEffect(() => setMobileNav(false), [path, setMobileNav]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileNav(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen, setMobileNav]);
+
+  return (
+    <>
+      {/* Tablet & desktop: the classic sidebar (collapsible). */}
+      <motion.aside
+        initial={false}
+        animate={{ width: collapsed ? 52 : 232 }}
+        transition={{ type: "spring", stiffness: 400, damping: 40 }}
+        className="hidden h-full shrink-0 flex-col border-r border-line-soft bg-bg md:flex"
+      >
+        <SidebarBody collapsed={collapsed} />
+      </motion.aside>
+
+      {/* Phone: a slide-out drawer. */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            <motion.div
+              key="scrim"
+              className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-[2px] md:hidden"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileNav(false)}
+            />
+            <motion.aside
+              key="drawer"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 420, damping: 42 }}
+              drag="x"
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={{ left: 0.4, right: 0 }}
+              onDragEnd={(_, info) => (info.offset.x < -60 || info.velocity.x < -400) && setMobileNav(false)}
+              className="fixed inset-y-0 left-0 z-[61] flex w-[min(84vw,300px)] flex-col border-r border-line-soft bg-bg pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-2xl shadow-black/60 md:hidden"
+            >
+              <LayoutGroup id="drawer">
+                <SidebarBody collapsed={false} mobile />
+              </LayoutGroup>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+function SidebarBody({ collapsed, mobile = false }: { collapsed: boolean; mobile?: boolean }) {
   const toggle = useUI((s) => s.toggleSidebar);
+  const setMobileNav = useUI((s) => s.setMobileNav);
   const openPalette = useUI((s) => s.openPalette);
   const openCreate = useUI((s) => s.openCreate);
   const { data: projects } = useProjects();
@@ -97,13 +159,8 @@ export function Sidebar() {
   };
 
   return (
-    <motion.aside
-      initial={false}
-      animate={{ width: collapsed ? 52 : 232 }}
-      transition={{ type: "spring", stiffness: 400, damping: 40 }}
-      className="flex h-full shrink-0 flex-col border-r border-line-soft bg-bg"
-    >
-      <div className={cn("flex h-12 items-center gap-2 px-3", collapsed && "justify-center px-0")}>
+    <>
+      <div className={cn("flex h-12 shrink-0 items-center gap-2 px-3", collapsed && "justify-center px-0")}>
         {!collapsed && (
           <Link href="/" className="flex flex-1 items-center gap-2">
             <span className="flex size-5 items-center justify-center rounded-md bg-gradient-to-br from-accent to-xp text-[11px] font-bold text-white shadow-[0_0_12px_-2px] shadow-accent/60">
@@ -112,9 +169,19 @@ export function Sidebar() {
             <span className="text-[13px] font-semibold tracking-tight text-fg">Thuwi</span>
           </Link>
         )}
-        <button onClick={toggle} className="rounded-md p-1 text-faint hover:bg-surface-2 hover:text-fg-2" title="Toggle sidebar ([)">
-          <PanelLeft className="size-4" />
-        </button>
+        {mobile ? (
+          <button
+            onClick={() => setMobileNav(false)}
+            className="flex size-9 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg"
+            aria-label="Close menu"
+          >
+            <X className="size-5" />
+          </button>
+        ) : (
+          <button onClick={toggle} className="rounded-md p-1 text-faint hover:bg-surface-2 hover:text-fg-2" title="Toggle sidebar ([)">
+            <PanelLeft className="size-4" />
+          </button>
+        )}
       </div>
 
       <div className={cn("flex gap-1.5 px-2 pb-2", collapsed && "flex-col items-center")}>
@@ -122,7 +189,7 @@ export function Sidebar() {
           onClick={() => openCreate({ projectId: currentProject?.id })}
           title="New issue (C)"
           className={cn(
-            "flex h-7 items-center gap-2 rounded-md border border-line bg-surface px-2 text-[13px] text-fg-2 shadow-sm hover:border-[#2e303a] hover:text-fg",
+            "flex h-7 items-center gap-2 rounded-md border border-line bg-surface px-2 text-[13px] text-fg-2 shadow-sm hover:border-[#2e303a] hover:text-fg max-md:h-10 max-md:text-sm",
             collapsed ? "w-8 justify-center px-0" : "flex-1",
           )}
         >
@@ -137,7 +204,7 @@ export function Sidebar() {
         <button
           onClick={() => openPalette()}
           title="Command menu (Ctrl K)"
-          className="flex size-7 items-center justify-center rounded-md border border-line bg-surface text-fg-2 hover:text-fg"
+          className="flex size-7 max-md:size-10 items-center justify-center rounded-md border border-line bg-surface text-fg-2 hover:text-fg"
         >
           <Search className="size-3.5" />
         </button>
@@ -186,7 +253,7 @@ export function Sidebar() {
                   href={`/projects/${p.slug}`}
                   title={collapsed ? p.name : undefined}
                   className={cn(
-                    "group flex h-7 items-center gap-2.5 rounded-md px-2 text-[13px] text-fg-2 hover:bg-surface-2 hover:text-fg",
+                    "group flex h-7 items-center gap-2.5 rounded-md px-2 text-[13px] text-fg-2 hover:bg-surface-2 hover:text-fg max-md:h-10 max-md:text-sm",
                     active && "bg-surface-2 text-fg",
                     collapsed && "justify-center px-0",
                   )}
@@ -239,7 +306,7 @@ export function Sidebar() {
         <NavItem href="/settings" icon={Settings} label="Settings" collapsed={collapsed} />
         <Account collapsed={collapsed} />
       </div>
-    </motion.aside>
+    </>
   );
 }
 
@@ -258,7 +325,7 @@ function Account({ collapsed }: { collapsed: boolean }) {
       </span>
       {!collapsed && <span className="min-w-0 flex-1 truncate">{p.username}</span>}
       {!collapsed && (
-        <button onClick={() => void logout()} className="text-faint hover:text-fg" title="Log out" aria-label="Log out">
+        <button onClick={() => void logout()} className="text-faint hover:text-fg max-md:p-2" title="Log out" aria-label="Log out">
           <LogOut className="size-3.5" />
         </button>
       )}

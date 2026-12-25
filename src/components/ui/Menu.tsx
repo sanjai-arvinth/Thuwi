@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { usePhone } from "@/hooks/media";
 import { sfx } from "@/sfx/sound-engine";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +49,7 @@ export function Menu<K extends string | number>({
   const [active, setActive] = useState(0);
   const anchor = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const sheet = usePhone(); // phones: menus open as a bottom sheet
 
   const shown = filter && q ? items.filter((i) => (i.search ?? String(i.label)).toLowerCase().includes(q.toLowerCase())) : items;
 
@@ -73,7 +75,8 @@ export function Menu<K extends string | number>({
       setOpen(false);
     };
     const onScroll = (e: Event) => {
-      if (panel.current?.contains(e.target as Node)) return;
+      // A bottom sheet doesn't follow its anchor, so scrolling (or the phone keyboard opening) can't strand it.
+      if (sheet || panel.current?.contains(e.target as Node)) return;
       setOpen(false);
     };
     window.addEventListener("mousedown", close);
@@ -84,14 +87,17 @@ export function Menu<K extends string | number>({
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", place);
     };
-  }, [open, place]);
+  }, [open, place, sheet]);
 
   useEffect(() => {
     if (open) {
       setQ("");
       const sel = items.findIndex((i) => i.selected);
       setActive(sel >= 0 && !multi ? sel : 0);
-      requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>("input,[data-menu-panel]")?.focus());
+      // On phones, don't focus the filter box: that would pop the keyboard over the list.
+      requestAnimationFrame(() =>
+        (sheet ? panel.current : panel.current?.querySelector<HTMLElement>("input,[data-menu-panel]"))?.focus({ preventScroll: true }),
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -140,20 +146,38 @@ export function Menu<K extends string | number>({
       {typeof document !== "undefined" &&
         createPortal(
           <AnimatePresence>
+            {open && sheet && (
+              <motion.div
+                key="menu-scrim"
+                className="fixed inset-0 z-[79] bg-black/50"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(false);
+                }}
+              />
+            )}
             {open && (
               <motion.div
+                key="menu-panel"
                 ref={panel}
                 data-menu-panel
                 tabIndex={-1}
                 onKeyDown={onKey}
                 onClick={(e) => e.stopPropagation()}
-                initial={{ opacity: 0, scale: 0.97, y: -4 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.98, y: -2, transition: { duration: 0.1 } }}
-                transition={{ type: "spring", stiffness: 520, damping: 34 }}
-                style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, width }}
-                className="fixed z-[80] overflow-hidden rounded-lg border border-line bg-surface-2/95 shadow-2xl shadow-black/50 outline-none backdrop-blur-xl"
+                initial={sheet ? { y: "100%" } : { opacity: 0, scale: 0.97, y: -4 }}
+                animate={sheet ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
+                exit={sheet ? { y: "100%", transition: { duration: 0.18 } } : { opacity: 0, scale: 0.98, y: -2, transition: { duration: 0.1 } }}
+                transition={{ type: "spring", stiffness: 520, damping: sheet ? 42 : 34 }}
+                style={sheet ? undefined : { top: pos?.top ?? -9999, left: pos?.left ?? -9999, width }}
+                className={cn(
+                  "fixed z-[80] overflow-hidden border border-line bg-surface-2/95 shadow-2xl shadow-black/50 outline-none backdrop-blur-xl",
+                  sheet ? "inset-x-0 bottom-0 rounded-t-2xl pb-[env(safe-area-inset-bottom)]" : "rounded-lg",
+                )}
               >
+                {sheet && <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-surface-3" aria-hidden />}
                 {filter && (
                   <input
                     value={q}
@@ -162,10 +186,10 @@ export function Menu<K extends string | number>({
                       setActive(0);
                     }}
                     placeholder={placeholder}
-                    className="w-full border-b border-line bg-transparent px-3 py-2 text-[13px] text-fg outline-none placeholder:text-faint"
+                    className="w-full border-b border-line bg-transparent px-3 py-2 text-[13px] text-fg outline-none placeholder:text-faint max-md:px-4 max-md:py-3"
                   />
                 )}
-                <div className="max-h-72 overflow-y-auto p-1">
+                <div className={cn("overflow-y-auto overscroll-contain p-1", sheet ? "max-h-[60dvh] p-2" : "max-h-72")}>
                   {shown.length === 0 && <div className="px-2.5 py-2 text-muted">No matches</div>}
                   {shown.map((it, i) => (
                     <button
@@ -174,7 +198,7 @@ export function Menu<K extends string | number>({
                       onMouseEnter={() => setActive(i)}
                       onClick={() => choose(it.key)}
                       className={cn(
-                        "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] text-fg-2",
+                        "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] text-fg-2 max-md:gap-3 max-md:px-3 max-md:py-3 max-md:text-sm",
                         i === active && "bg-surface-3 text-fg",
                         it.danger && "text-hp",
                       )}
