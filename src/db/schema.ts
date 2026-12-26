@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { blob, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { blob, index, integer, primaryKey, real, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 /** All timestamps are unix epoch milliseconds. Day keys are "YYYY-MM-DD" in APP timezone. */
 const now = sql`(unixepoch('subsec') * 1000)`;
@@ -18,6 +18,26 @@ export const projects = sqliteTable("projects", {
   createdAt: integer("created_at").notNull().default(now),
   updatedAt: integer("updated_at").notNull().default(now),
 });
+
+/** A chunk of a project (a unit, chapter, milestone): Project → Module → Issue → Sub-issue. */
+export const modules = sqliteTable(
+  "modules",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    projectId: integer("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    /** Day keys (YYYY-MM-DD), optional. */
+    startDay: text("start_day"),
+    targetDay: text("target_day"),
+    sortOrder: real("sort_order").notNull().default(0),
+    createdAt: integer("created_at").notNull().default(now),
+    updatedAt: integer("updated_at").notNull().default(now),
+  },
+  (t) => [index("modules_project_idx").on(t.projectId)],
+);
 
 export const issues = sqliteTable(
   "issues",
@@ -40,11 +60,22 @@ export const issues = sqliteTable(
     rewardGold: real("reward_gold").notNull().default(0),
     /** A real-life treat you pick for finishing this. When set, completing it earns no gold. */
     customReward: text("custom_reward").notNull().default(""),
+    /** Optional module within the project. Sub-issues follow their parent's module. */
+    moduleId: integer("module_id").references(() => modules.id, { onDelete: "set null" }),
+    /** Sub-issue of another issue (one level deep). */
+    parentId: integer("parent_id").references((): AnySQLiteColumn => issues.id, { onDelete: "set null" }),
+    /** Optional due day (YYYY-MM-DD). */
+    dueDay: text("due_day"),
     completedAt: integer("completed_at"),
     createdAt: integer("created_at").notNull().default(now),
     updatedAt: integer("updated_at").notNull().default(now),
   },
-  (t) => [index("issues_project_idx").on(t.projectId), index("issues_status_idx").on(t.status)],
+  (t) => [
+    index("issues_project_idx").on(t.projectId),
+    index("issues_status_idx").on(t.status),
+    index("issues_module_idx").on(t.moduleId),
+    index("issues_parent_idx").on(t.parentId),
+  ],
 );
 
 export const labels = sqliteTable("labels", {
@@ -92,7 +123,10 @@ export const timeEntries = sqliteTable(
 /** Singleton row (id = 1) — the one running/paused timer, persisted so reloads keep it. */
 export const activeTimer = sqliteTable("active_timer", {
   id: integer("id").primaryKey(),
+  /** The first issue of the session (kept for older rows); `issueIds` holds them all. */
   issueId: integer("issue_id").references(() => issues.id, { onDelete: "cascade" }),
+  /** Every issue this session counts for — logged time is split evenly between them. */
+  issueIds: text("issue_ids", { mode: "json" }).$type<number[]>().notNull().default([]),
   projectId: integer("project_id").references(() => projects.id, { onDelete: "cascade" }),
   mode: text("mode").notNull().default("stopwatch"),
   /** focus | break (pomodoro only) */
@@ -106,7 +140,51 @@ export const activeTimer = sqliteTable("active_timer", {
   /** When the session (first segment) began. */
   sessionStartedAt: integer("session_started_at").notNull(),
   pomodorosCompleted: integer("pomodoros_completed").notNull().default(0),
+  /** Seconds of the current focus phase already logged (when the issue set changed mid-session). */
+  loggedSec: integer("logged_sec").notNull().default(0),
+  /** "What are you working on?" — saved with the logged time. */
+  note: text("note").notNull().default(""),
 });
+
+// ─── Spaced repetition ─────────────────────────────────────────────────────
+
+/** One revision card per issue (SM-2 style scheduling, day granularity). */
+export const reviews = sqliteTable(
+  "reviews",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    issueId: integer("issue_id")
+      .notNull()
+      .unique()
+      .references(() => issues.id, { onDelete: "cascade" }),
+    ease: real("ease").notNull().default(2.5),
+    intervalDays: integer("interval_days").notNull().default(0),
+    reps: integer("reps").notNull().default(0),
+    lapses: integer("lapses").notNull().default(0),
+    /** Next review day (YYYY-MM-DD). Due when <= today. */
+    dueDay: text("due_day").notNull(),
+    lastReviewedAt: integer("last_reviewed_at"),
+    suspended: integer("suspended", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => [index("reviews_due_idx").on(t.dueDay)],
+);
+
+export const reviewLogs = sqliteTable(
+  "review_logs",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    issueId: integer("issue_id").references(() => issues.id, { onDelete: "set null" }),
+    /** 1 again · 2 hard · 3 good · 4 easy */
+    rating: integer("rating").notNull(),
+    /** Interval chosen by this review, in days. */
+    intervalDays: integer("interval_days").notNull(),
+    xp: integer("xp").notNull().default(0),
+    day: text("day").notNull(),
+    createdAt: integer("created_at").notNull().default(now),
+  },
+  (t) => [index("review_logs_day_idx").on(t.day)],
+);
 
 // ─── Activity ──────────────────────────────────────────────────────────────
 
@@ -232,6 +310,8 @@ export const settings = sqliteTable(
     pomodoroBreakMin: integer("pomodoro_break_min").notNull().default(5),
     /** How many automatic change-log entries to keep per issue / project. Notes are never pruned. */
     changeLogLimit: integer("change_log_limit").notNull().default(50),
+    /** Put an issue on the spaced-repetition schedule automatically when it's completed. */
+    autoReview: integer("auto_review", { mode: "boolean" }).notNull().default(false),
   },
   (t) => [uniqueIndex("settings_singleton").on(t.id)],
 );
@@ -262,7 +342,9 @@ export const media = sqliteTable("media", {
 });
 
 export type Project = typeof projects.$inferSelect;
+export type Module = typeof modules.$inferSelect;
 export type Issue = typeof issues.$inferSelect;
+export type Review = typeof reviews.$inferSelect;
 export type Label = typeof labels.$inferSelect;
 export type TimeEntry = typeof timeEntries.$inferSelect;
 export type ActiveTimer = typeof activeTimer.$inferSelect;

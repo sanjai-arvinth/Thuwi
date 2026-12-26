@@ -7,6 +7,8 @@ const { player, settings, rewards } = schema;
 
 /** Tables in delete-safe order (children first). Uploaded media is kept. */
 const WIPE_ORDER = [
+  "review_logs",
+  "reviews",
   "issue_labels",
   "treats",
   "habit_logs",
@@ -15,6 +17,7 @@ const WIPE_ORDER = [
   "active_timer",
   "habits",
   "issues",
+  "modules",
   "labels",
   "projects",
   "rewards",
@@ -48,7 +51,7 @@ export async function onboard(input: { name: string; dailyGoalMin?: number }) {
 
 /** Everything as readable JSON (uploaded sound files are listed, not embedded). */
 export async function exportAll() {
-  const out: Record<string, unknown> = { app: "thuwi", exportedAt: new Date().toISOString(), version: 2 };
+  const out: Record<string, unknown> = { app: "thuwi", exportedAt: new Date().toISOString(), version: 3 };
   for (const t of [...WIPE_ORDER].reverse()) {
     out[t] = (await db.run(sql.raw(`select * from ${t}`))).rows;
   }

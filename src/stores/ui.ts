@@ -8,6 +8,8 @@ export type ViewMode = "list" | "board";
 
 interface CreateDefaults {
   projectId?: number;
+  moduleId?: number | null;
+  parentId?: number | null;
   status?: Status;
   priority?: Priority;
 }
@@ -16,7 +18,7 @@ interface UIState {
   sidebarCollapsed: boolean;
   views: Record<string, ViewMode>;
   paletteOpen: boolean;
-  palettePage: "root" | "status" | "priority" | "timer";
+  palettePage: "root" | "status" | "priority" | "timer" | "focus";
   createOpen: boolean;
   createDefaults: CreateDefaults;
   /** Issue under the cursor / keyboard focus — target for Space & palette actions. */

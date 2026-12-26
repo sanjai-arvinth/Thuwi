@@ -3,7 +3,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowRight,
+  Boxes,
+  Brain,
+  CalendarDays,
   CircleCheck,
+  CornerDownRight,
+  ListTree,
   Clock,
   Flame,
   FolderInput,
@@ -24,7 +29,8 @@ import { useTouch } from "@/hooks/media";
 import { useActivity, useAddComment, useDeleteComment, useSettings } from "@/hooks/data";
 import { STATUSES, STATUS_META, type Status } from "@/lib/constants";
 import type { ActivityDTO } from "@/lib/types";
-import { cn, formatDuration, timeAgo } from "@/lib/utils";
+import { formatInterval } from "@/lib/srs";
+import { cn, formatDay, formatDuration, timeAgo } from "@/lib/utils";
 import { sfx } from "@/sfx/sound-engine";
 import { PriorityIcon, StatusIcon } from "../issues/icons";
 import { Markdown } from "../ui/Markdown";
@@ -107,11 +113,89 @@ function describe(a: ActivityDTO, showIssue: boolean): { icon: React.ReactNode; 
           <>
             {p.manual ? "Logged" : "Focused for"} <b className="font-medium text-fg-2">{formatDuration(Number(p.durationSec))}</b>
             {p.mode === "pomodoro" ? " · pomodoro 🍅" : ""}
+            {Number(p.split) > 1 && (
+              <span className="text-faint">
+                {" "}
+                · share of a {formatDuration(Number(p.sessionSec))} session across {String(p.split)} issues
+              </span>
+            )}
             {on}
+            <XpTag xp={p.xp} />
+            {a.body && <span className="text-fg-2"> — “{a.body}”</span>}
+          </>
+        ),
+      };
+    case "module_created":
+      return { icon: <Boxes className="size-3.5" />, text: <>Created module <b className="font-medium text-fg-2">{String(p.name)}</b></> };
+    case "module":
+      return {
+        icon: <Boxes className="size-3.5" />,
+        text: p.to ? (
+          <>
+            Moved to module <b className="font-medium text-fg-2">{String(p.to)}</b>
+            {on}
+          </>
+        ) : (
+          <>Removed from module {p.from ? <b className="font-medium text-fg-2">{String(p.from)}</b> : null}{on}</>
+        ),
+      };
+    case "sub_issue":
+      return {
+        icon: <ListTree className="size-3.5" />,
+        text: (
+          <>
+            Added sub-issue <span className="font-mono text-2xs text-muted">{String(p.identifier)}</span> <b className="font-medium text-fg-2">{String(p.title)}</b>
+            {on}
+          </>
+        ),
+      };
+    case "parent":
+      return {
+        icon: <CornerDownRight className="size-3.5" />,
+        text: p.to ? (
+          <>
+            Made a sub-issue of <span className="font-mono text-2xs text-muted">{String(p.to)}</span> {p.title ? <b className="font-medium text-fg-2">{String(p.title)}</b> : null}
+            {on}
+          </>
+        ) : (
+          <>Made a top-level issue{on}</>
+        ),
+      };
+    case "due":
+      return {
+        icon: <CalendarDays className="size-3.5" />,
+        text: p.to ? (
+          <>
+            Set the due date to <b className="font-medium text-fg-2">{formatDay(String(p.to))}</b>
+            {on}
+          </>
+        ) : (
+          <>Removed the due date{on}</>
+        ),
+      };
+    case "review":
+      return {
+        icon: <Brain className="size-3.5 text-accent-2" />,
+        text: (
+          <>
+            Reviewed{ref ? <> {ref}</> : null} · <b className={cn("font-medium", Number(p.rating) === 1 ? "text-hp" : "text-fg-2")}>{String(p.label)}</b>
+            <span className="text-faint"> · next in {formatInterval(Number(p.intervalDays))}</span>
             <XpTag xp={p.xp} />
           </>
         ),
       };
+    case "review_added":
+      return {
+        icon: <Brain className="size-3.5" />,
+        text: (
+          <>
+            Added to spaced repetition{on}
+            {p.dueDay ? <span className="text-faint"> · first review {formatDay(String(p.dueDay))}</span> : null}
+          </>
+        ),
+      };
+    case "review_removed":
+      return { icon: <Brain className="size-3.5" />, text: <>Removed from spaced repetition{on}</> };
     case "project_created":
       return { icon: <Plus className="size-3.5" />, text: <>Created project <b className="font-medium text-fg-2">{String(p.name)}</b></> };
     case "daily":

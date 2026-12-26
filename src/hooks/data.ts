@@ -10,7 +10,9 @@ import type {
   HabitDTO,
   IssueDTO,
   LabelDTO,
+  ModuleDTO,
   MutationResult,
+  ReviewsDTO,
   PlayerDTO,
   ProjectDTO,
   RewardDTO,
@@ -31,6 +33,9 @@ export type IssuePatchInput = Partial<{
   sortOrder: number;
   labelIds: number[];
   customReward: string;
+  moduleId: number | null;
+  parentId: number | null;
+  dueDay: string | null;
 }>;
 
 export const qk = {
@@ -47,6 +52,8 @@ export const qk = {
   stats: ["stats"] as const,
   treats: ["treats"] as const,
   backups: ["backups"] as const,
+  modules: (projectId?: number) => ["modules", projectId ?? "all"] as const,
+  reviews: ["reviews"] as const,
 };
 
 /** Apply the standard mutation envelope: refresh the player and play the juice. */
@@ -112,6 +119,13 @@ export const useHabits = () => useQuery({ queryKey: qk.habits, queryFn: () => ap
 export const useRewards = () => useQuery({ queryKey: qk.rewards, queryFn: () => api.get<RewardDTO[]>("/api/rewards") });
 export const useStats = () => useQuery({ queryKey: qk.stats, queryFn: () => api.get<StatsDTO>("/api/stats") });
 export const useTreats = () => useQuery({ queryKey: qk.treats, queryFn: () => api.get<TreatDTO[]>("/api/treats") });
+export function useModules(projectId?: number) {
+  return useQuery({
+    queryKey: qk.modules(projectId),
+    queryFn: () => api.get<ModuleDTO[]>(projectId ? `/api/modules?projectId=${projectId}` : "/api/modules"),
+  });
+}
+export const useReviews = () => useQuery({ queryKey: qk.reviews, queryFn: () => api.get<ReviewsDTO>("/api/reviews") });
 export const useBackups = () => useQuery({ queryKey: qk.backups, queryFn: () => api.get<BackupStatusDTO>("/api/backups") });
 
 /** Timer + clock skew so elapsed time is correct even if the laptop clock drifts from the server's. */
@@ -133,6 +147,8 @@ export function useTimer() {
 // ─── Invalidation helpers ──────────────────────────────────────────────────
 
 function refreshAfterIssueChange(qc: QueryClient) {
+  void qc.invalidateQueries({ queryKey: ["modules"] });
+  void qc.invalidateQueries({ queryKey: qk.reviews });
   void qc.invalidateQueries({ queryKey: qk.habits });
   void qc.invalidateQueries({ queryKey: qk.treats });
   void qc.invalidateQueries({ queryKey: ["activity"] });
@@ -164,9 +180,10 @@ export function useUpdateIssue() {
       // Completing an issue stops its timer (the server logs the session).
       if (patch.status === "done") {
         const t = qc.getQueryData<TimerState>(qk.timer);
-        if (t?.timer?.issueId === id) {
+        if (t?.timer?.issueIds.includes(id)) {
           snapshot.push([qk.timer, t]);
-          qc.setQueryData<TimerState>(qk.timer, { ...t, timer: null });
+          const rest = t.timer.issueIds.filter((x) => x !== id);
+          qc.setQueryData<TimerState>(qk.timer, { ...t, timer: rest.length ? { ...t.timer, issueIds: rest, issueId: rest[0] } : null });
         }
       }
       return { snapshot };
@@ -179,9 +196,11 @@ export function useUpdateIssue() {
       patchIssueCaches(qc, res.data.id, () => res.data);
       applyResult(qc, res, vars.origin);
       refreshAfterIssueChange(qc);
-      if (vars.patch.status === "done") {
-        void qc.invalidateQueries({ queryKey: qk.timer });
+      if (vars.patch.status === "done") void qc.invalidateQueries({ queryKey: qk.timer });
+      // Parents show sub-issue progress, and sub-issues follow their parent: refetch the lists.
+      if (vars.patch.status !== undefined || vars.patch.parentId !== undefined || vars.patch.moduleId !== undefined || vars.patch.projectId !== undefined) {
         void qc.invalidateQueries({ queryKey: ["issues"] });
+        void qc.invalidateQueries({ queryKey: ["issue"] });
       }
     },
   });
@@ -197,6 +216,9 @@ export function useCreateIssue() {
       status?: string;
       priority?: number;
       labelIds?: number[];
+      moduleId?: number | null;
+      parentId?: number | null;
+      dueDay?: string | null;
     }) => api.post<IssueDTO>("/api/issues", input),
     onSuccess: (res) => {
       const issue = res.data;
@@ -205,6 +227,8 @@ export function useCreateIssue() {
       }
       applyResult(qc, res);
       refreshAfterIssueChange(qc);
+      void qc.invalidateQueries({ queryKey: ["issues"] });
+      if (issue.parentId) void qc.invalidateQueries({ queryKey: ["issue"] });
     },
     onError: (e) => toastError(e.message),
   });
@@ -279,6 +303,101 @@ export function useLabelMutations() {
   return { create, remove };
 }
 
+export function useModuleMutations() {
+  const qc = useQueryClient();
+  const done = () => {
+    void qc.invalidateQueries({ queryKey: ["modules"] });
+    void qc.invalidateQueries({ queryKey: ["activity"] });
+  };
+  type Patch = Partial<Pick<ModuleDTO, "name" | "description" | "startDay" | "targetDay" | "sortOrder">>;
+  const create = useMutation({
+    mutationFn: (input: { projectId: number; name: string; targetDay?: string | null; startDay?: string | null }) =>
+      api.post<ModuleDTO>("/api/modules", input),
+    onSuccess: done,
+    onError: (e) => toastError(e.message),
+  });
+  const update = useMutation({
+    mutationFn: ({ id, patch }: { id: number; patch: Patch }) => api.patch<ModuleDTO>(`/api/modules/${id}`, patch),
+    onMutate: ({ id, patch }) => {
+      qc.setQueriesData<ModuleDTO[]>({ queryKey: ["modules"] }, (old) => old?.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+    },
+    onSuccess: done,
+    onError: (e) => toastError(e.message),
+  });
+  const remove = useMutation({
+    mutationFn: (id: number) => api.del(`/api/modules/${id}`),
+    onMutate: (id) => qc.setQueriesData<ModuleDTO[]>({ queryKey: ["modules"] }, (old) => old?.filter((m) => m.id !== id)),
+    onSuccess: () => {
+      done();
+      void qc.invalidateQueries({ queryKey: ["issues"] });
+      void qc.invalidateQueries({ queryKey: ["issue"] });
+    },
+    onError: (e) => toastError(e.message),
+  });
+  return { create, update, remove };
+}
+
+export function useReviewMutations() {
+  const qc = useQueryClient();
+  const done = () => {
+    void qc.invalidateQueries({ queryKey: qk.reviews });
+    void qc.invalidateQueries({ queryKey: ["issues"] });
+    void qc.invalidateQueries({ queryKey: ["issue"] });
+    void qc.invalidateQueries({ queryKey: ["activity"] });
+  };
+  const add = useMutation({
+    mutationFn: (input: { issueId: number; firstDay?: string }) => api.post("/api/reviews", input),
+    onSuccess: (res) => {
+      applyResult(qc, res);
+      done();
+    },
+    onError: (e) => toastError(e.message),
+  });
+  const remove = useMutation({
+    mutationFn: (issueId: number) => api.del(`/api/reviews/${issueId}`),
+    onMutate: (issueId) =>
+      qc.setQueryData<ReviewsDTO>(qk.reviews, (old) => (old ? { ...old, cards: old.cards.filter((c) => c.issueId !== issueId) } : old)),
+    onSuccess: done,
+    onError: (e) => toastError(e.message),
+  });
+  const update = useMutation({
+    mutationFn: ({ issueId, patch }: { issueId: number; patch: { suspended?: boolean; dueDay?: string } }) =>
+      api.patch(`/api/reviews/${issueId}`, patch),
+    onMutate: ({ issueId, patch }) =>
+      qc.setQueryData<ReviewsDTO>(qk.reviews, (old) =>
+        old ? { ...old, cards: old.cards.map((c) => (c.issueId === issueId ? { ...c, ...patch } : c)) } : old,
+      ),
+    onSuccess: (res) => {
+      applyResult(qc, res);
+      done();
+    },
+    onError: (e) => toastError(e.message),
+  });
+  const rate = useMutation({
+    mutationFn: ({ issueId, rating }: { issueId: number; rating: 1 | 2 | 3 | 4; origin?: { x: number; y: number } }) =>
+      api.post<{ dueDay: string; intervalDays: number }>(`/api/reviews/${issueId}/rate`, { rating }),
+    onSuccess: (res, vars) => {
+      // Update the card in place so the session queue doesn't jump while the list refetches.
+      qc.setQueryData<ReviewsDTO>(qk.reviews, (old) =>
+        old
+          ? {
+              ...old,
+              cards: old.cards.map((c) =>
+                c.issueId === vars.issueId ? { ...c, dueDay: res.data.dueDay, intervalDays: res.data.intervalDays, lastReviewedAt: Date.now() } : c,
+              ),
+            }
+          : old,
+      );
+      applyResult(qc, res, vars.origin);
+      void qc.invalidateQueries({ queryKey: qk.reviews });
+      void qc.invalidateQueries({ queryKey: ["activity"] });
+      void qc.invalidateQueries({ queryKey: ["issue"] });
+    },
+    onError: (e) => toastError(e.message),
+  });
+  return { add, remove, update, rate };
+}
+
 export function useUpdateSettings() {
   const qc = useQueryClient();
   return useMutation({
@@ -319,7 +438,18 @@ export function useDeleteComment() {
 // ─── Timer ─────────────────────────────────────────────────────────────────
 
 export type TimerActionInput =
-  | { action: "start"; issueId?: number | null; projectId?: number | null; mode?: "stopwatch" | "pomodoro"; focusMin?: number; breakMin?: number }
+  | {
+      action: "start";
+      issueId?: number | null;
+      issueIds?: number[];
+      projectId?: number | null;
+      mode?: "stopwatch" | "pomodoro";
+      focusMin?: number;
+      breakMin?: number;
+      note?: string;
+    }
+  | { action: "set_issues"; issueIds: number[] }
+  | { action: "set_note"; note: string }
   | { action: "pause" | "resume" | "stop" | "discard" | "complete_phase" };
 
 export function useTimerAction() {
@@ -335,8 +465,12 @@ export function useTimerAction() {
       const t = prev?.timer ?? null;
       let next: TimerDTO | null = t;
       if (a.action === "start") {
+        const ids = a.issueIds?.length ? a.issueIds : a.issueId ? [a.issueId] : [];
         next = {
-          issueId: a.issueId ?? null,
+          issueId: ids[0] ?? null,
+          issueIds: ids,
+          loggedSec: 0,
+          note: a.note ?? "",
           projectId: a.projectId ?? null,
           mode: a.mode ?? "stopwatch",
           phase: "focus",
@@ -351,6 +485,10 @@ export function useTimerAction() {
         next = { ...t, accumulatedSec: t.accumulatedSec + Math.floor((now - t.segmentStartedAt) / 1000), segmentStartedAt: null };
       } else if (t && a.action === "resume" && !t.segmentStartedAt) {
         next = { ...t, segmentStartedAt: now };
+      } else if (t && a.action === "set_issues") {
+        next = { ...t, issueIds: a.issueIds, issueId: a.issueIds[0] ?? null };
+      } else if (t && a.action === "set_note") {
+        next = { ...t, note: a.note };
       } else if (a.action === "stop" || a.action === "discard") {
         next = null;
       }
@@ -364,7 +502,7 @@ export function useTimerAction() {
     onSuccess: (res, a) => {
       qc.setQueryData<TimerState>(qk.timer, { timer: res.data.timer, skew: res.data.serverNow - Date.now() });
       applyResult(qc, res);
-      if (a.action === "stop" || a.action === "start" || a.action === "complete_phase") {
+      if (a.action === "stop" || a.action === "start" || a.action === "complete_phase" || a.action === "set_issues") {
         void qc.invalidateQueries({ queryKey: ["issues"] });
         void qc.invalidateQueries({ queryKey: ["issue"] });
         refreshAfterIssueChange(qc);

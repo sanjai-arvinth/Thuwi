@@ -3,6 +3,7 @@
 import { Command } from "cmdk";
 import {
   ArrowRight,
+  Brain,
   CircleCheck,
   Columns3,
   House,
@@ -24,7 +25,7 @@ import {
 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useHabits, useIssues, useProjects, useScoreHabit, useSettings, useUpdateIssue } from "@/hooks/data";
+import { useHabits, useIssues, useProjects, useReviewMutations, useScoreHabit, useSettings, useUpdateIssue } from "@/hooks/data";
 import { useTimerControls } from "@/hooks/timer";
 import { PRIORITIES, PRIORITY_META, STATUSES, STATUS_META } from "@/lib/constants";
 import { sfx } from "@/sfx/sound-engine";
@@ -95,6 +96,7 @@ export function CommandPalette() {
   const { data: settings } = useSettings();
   const update = useUpdateIssue();
   const score = useScoreHabit();
+  const reviews = useReviewMutations();
   const timer = useTimerControls();
   const muted = useMuted();
   const [search, setSearch] = useState("");
@@ -228,6 +230,9 @@ export function CommandPalette() {
                 <Item icon={<Plus className="size-4" />} shortcut="C" onSelect={() => openCreate({ projectId: projectFromPath?.id })}>
                   Create new issue
                 </Item>
+                <Item icon={<Brain className="size-4" />} keywords={["spaced repetition", "revise", "revision", "flashcards"]} shortcut="G R" onSelect={() => go("/reviews")}>
+                  Start review session
+                </Item>
                 {timer.timer && (
                   <>
                     <Item
@@ -285,6 +290,32 @@ export function CommandPalette() {
                       Mark as done
                     </Item>
                   )}
+                  {timer.timer && !timer.timer.issueIds.includes(selected.id) && (
+                    <Item icon={<Plus className="size-4" />} keywords={["timer", "session"]} onSelect={() => run(() => timer.setIssues([...timer.timer!.issueIds, selected.id]))}>
+                      Add to the running timer (share the time)
+                    </Item>
+                  )}
+                  {selected.review ? (
+                    <Item icon={<Brain className="size-4" />} keywords={["spaced repetition", "revise"]} onSelect={() => go(`/reviews?issue=${selected.id}`)}>
+                      Review now
+                    </Item>
+                  ) : (
+                    <Item
+                      icon={<Brain className="size-4" />}
+                      keywords={["spaced repetition", "revise", "revision"]}
+                      onSelect={() =>
+                        run(() => {
+                          sfx().pop();
+                          reviews.add.mutate({ issueId: selected.id });
+                        })
+                      }
+                    >
+                      Add to spaced repetition
+                    </Item>
+                  )}
+                  <Item icon={<Plus className="size-4" />} keywords={["child", "subtask"]} onSelect={() => openCreate({ projectId: selected.projectId, parentId: selected.parentId ?? selected.id })}>
+                    Create sub-issue
+                  </Item>
                   <Item icon={<ArrowRight className="size-4" />} shortcut="Enter" onSelect={() => go(`/issue/${selected.identifier}`)}>
                     Open issue
                   </Item>
@@ -319,6 +350,9 @@ export function CommandPalette() {
                 </Item>
                 <Item icon={<Layers className="size-4" />} shortcut="G I" onSelect={() => go("/issues")}>
                   All issues
+                </Item>
+                <Item icon={<Brain className="size-4" />} shortcut="G R" onSelect={() => go("/reviews")}>
+                  Reviews
                 </Item>
                 <Item icon={<Repeat className="size-4" />} shortcut="G H" onSelect={() => go("/habits")}>
                   Habits & Dailies

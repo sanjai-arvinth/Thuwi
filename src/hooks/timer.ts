@@ -22,11 +22,17 @@ export function useTimerControls() {
   const timer = data?.timer ?? null;
 
   const start = useCallback(
-    (target: { issueId?: number | null; projectId?: number | null }, mode: "stopwatch" | "pomodoro" = "stopwatch", preset?: { focusMin: number; breakMin: number }) => {
+    (
+      target: { issueId?: number | null; issueIds?: number[]; projectId?: number | null; note?: string },
+      mode: "stopwatch" | "pomodoro" = "stopwatch",
+      preset?: { focusMin: number; breakMin: number },
+    ) => {
       sfx().chimeStart();
       action.mutate({
         action: "start",
         issueId: target.issueId ?? null,
+        issueIds: target.issueIds,
+        note: target.note,
         projectId: target.projectId ?? null,
         mode,
         focusMin: preset?.focusMin ?? settings?.pomodoroFocusMin ?? 25,
@@ -56,11 +62,22 @@ export function useTimerControls() {
     action.mutate({ action: "discard" });
   }, [action]);
 
+  /** Change which issues the running session counts for (time so far goes to the old set). */
+  const setIssues = useCallback(
+    (issueIds: number[]) => {
+      sfx().click();
+      action.mutate({ action: "set_issues", issueIds });
+    },
+    [action],
+  );
+
+  const setNote = useCallback((note: string) => action.mutate({ action: "set_note", note }), [action]);
+
   const isFor = useCallback(
     (target: { issueId?: number | null; projectId?: number | null }) => {
       if (!timer) return false;
-      if (target.issueId) return timer.issueId === target.issueId;
-      return !timer.issueId && timer.projectId === (target.projectId ?? null);
+      if (target.issueId) return timer.issueIds.includes(target.issueId);
+      return timer.issueIds.length === 0 && timer.projectId === (target.projectId ?? null);
     },
     [timer],
   );
@@ -78,5 +95,5 @@ export function useTimerControls() {
     [timer, isFor, pause, resume, start],
   );
 
-  return { timer, skew: data?.skew ?? 0, start, pause, resume, stop, discard, toggle, isFor, pending: action.isPending };
+  return { timer, skew: data?.skew ?? 0, start, pause, resume, stop, discard, toggle, isFor, setIssues, setNote, pending: action.isPending };
 }

@@ -40,7 +40,7 @@ export function GlobalHotkeys() {
       // "G then X" navigation
       if (Date.now() - gPressed.current < 900) {
         gPressed.current = 0;
-        const dest: Record<string, string> = { d: "/", i: "/issues", h: "/habits", s: "/shop", ",": "/settings" };
+        const dest: Record<string, string> = { d: "/", i: "/issues", r: "/reviews", h: "/habits", s: "/shop", ",": "/settings" };
         if (dest[k]) {
           e.preventDefault();
           router.push(dest[k]);

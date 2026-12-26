@@ -102,6 +102,16 @@ export default function SettingsPage() {
           </button>
         </Section>
 
+        <Section
+          title="Spaced repetition"
+          desc="Revise what you've studied at growing intervals. Add any issue from its page, or let finished issues join the schedule on their own."
+        >
+          <label className="flex items-center justify-between gap-4 text-[13px] text-fg-2">
+            Schedule a review when I finish an issue
+            <Toggle on={s.autoReview} onChange={(v) => save.mutate({ autoReview: v })} />
+          </label>
+        </Section>
+
         <Section title="Sound" desc="All sounds are synthesized in your browser — nothing is downloaded.">
           <label className="flex items-center justify-between text-[13px] text-fg-2">
             Sound effects

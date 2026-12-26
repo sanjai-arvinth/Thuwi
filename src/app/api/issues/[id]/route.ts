@@ -13,6 +13,8 @@ export const GET = (_req: Request, ctx: Ctx) =>
     return NextResponse.json(issue);
   });
 
+const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
 const Patch = z.object({
   title: z.string().trim().min(1).max(300).optional(),
   description: z.string().max(100000).optional(),
@@ -22,6 +24,9 @@ const Patch = z.object({
   sortOrder: z.number().optional(),
   labelIds: z.array(z.number().int()).optional(),
   customReward: z.string().max(200).optional(),
+  moduleId: z.number().int().nullable().optional(),
+  parentId: z.number().int().nullable().optional(),
+  dueDay: Day.nullable().optional(),
 });
 
 export const PATCH = (req: Request, ctx: Ctx) =>

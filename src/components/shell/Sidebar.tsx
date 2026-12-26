@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { House, Layers, LogOut, PanelLeft, Plus, Repeat, Search, Settings, ShoppingBag, SquarePen, X } from "lucide-react";
+import { Brain, House, Layers, LogOut, PanelLeft, Plus, Repeat, Search, Settings, ShoppingBag, SquarePen, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -127,6 +127,7 @@ function SidebarBody({ collapsed, mobile = false }: { collapsed: boolean; mobile
   const openCreate = useUI((s) => s.openCreate);
   const { data: projects } = useProjects();
   const { data: habits } = useHabits();
+  const { data: player } = usePlayer();
   const { create } = useProjectMutations();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
@@ -213,6 +214,18 @@ function SidebarBody({ collapsed, mobile = false }: { collapsed: boolean; mobile
       <nav className="flex flex-col gap-px px-2">
         <NavItem href="/" icon={House} label="Dashboard" hint="G D" collapsed={collapsed} />
         <NavItem href="/issues" icon={Layers} label="All issues" hint="G I" collapsed={collapsed} />
+        <NavItem
+          href="/reviews"
+          icon={Brain}
+          label="Reviews"
+          hint="G R"
+          collapsed={collapsed}
+          badge={
+            player?.today.reviewsDue ? (
+              <span className="relative rounded-full bg-accent/20 px-1.5 font-mono text-2xs text-accent-2 group-hover:hidden">{player.today.reviewsDue}</span>
+            ) : undefined
+          }
+        />
         <NavItem
           href="/habits"
           icon={Repeat}

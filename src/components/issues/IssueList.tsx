@@ -1,18 +1,52 @@
 "use client";
 
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { ChevronRight, Plus } from "lucide-react";
+import { Boxes, Brain, ChevronRight, CornerDownRight, ListTree, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLabels, useUpdateIssue } from "@/hooks/data";
 import { STATUS_META, type Status } from "@/lib/constants";
-import type { IssueDTO, ProjectDTO } from "@/lib/types";
+import { dayKey } from "@/lib/day";
+import type { IssueDTO, ModuleDTO, ProjectDTO } from "@/lib/types";
 import { cn, shortDate } from "@/lib/utils";
 import { sfx } from "@/sfx/sound-engine";
 import { useUI } from "@/stores/ui";
 import { RowTimer } from "../timer/InlineTimer";
 import { StatusIcon } from "./icons";
-import { LabelChip, PriorityPicker, StatusPicker } from "./pickers";
+import { DueChip, LabelChip, PriorityPicker, StatusPicker } from "./pickers";
+
+/** Small markers shared by list rows and board cards. */
+export function IssueMeta({ issue, modules, className }: { issue: IssueDTO; modules?: ModuleDTO[]; className?: string }) {
+  const done = issue.status === "done" || issue.status === "canceled";
+  const reviewDue = issue.review && !issue.review.suspended && issue.review.dueDay <= dayKey();
+  const mod = modules && issue.moduleId ? modules.find((m) => m.id === issue.moduleId) : undefined;
+  return (
+    <span className={cn("flex shrink-0 items-center gap-1.5", className)}>
+      {reviewDue && (
+        <span className="inline-flex h-5 items-center gap-1 rounded-full bg-accent/15 px-1.5 text-2xs text-accent-2" title="Due for review">
+          <Brain className="size-3" />
+          <span className="max-sm:hidden">Review</span>
+        </span>
+      )}
+      {issue.sub && (
+        <span
+          className={cn("inline-flex items-center gap-1 font-mono text-2xs", issue.sub.done === issue.sub.total ? "text-ok" : "text-faint")}
+          title={`${issue.sub.done} of ${issue.sub.total} sub-issues done`}
+        >
+          <ListTree className="size-3" />
+          {issue.sub.done}/{issue.sub.total}
+        </span>
+      )}
+      {!done && <DueChip day={issue.dueDay} />}
+      {mod && (
+        <span className="hidden h-5 max-w-36 items-center gap-1 rounded-full border border-line px-2 text-2xs text-muted lg:inline-flex" title={`Module: ${mod.name}`}>
+          <Boxes className="size-3 shrink-0" />
+          <span className="truncate">{mod.name}</span>
+        </span>
+      )}
+    </span>
+  );
+}
 
 export const LIST_ORDER: Status[] = ["in_progress", "todo", "backlog", "done", "canceled"];
 
@@ -31,13 +65,17 @@ export function useStatusChange() {
 export function IssueList({
   issues,
   projects,
+  modules,
   showProject,
   defaultProjectId,
+  defaultModuleId,
 }: {
   issues: IssueDTO[];
   projects: ProjectDTO[];
+  modules?: ModuleDTO[];
   showProject?: boolean;
   defaultProjectId?: number;
+  defaultModuleId?: number;
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ canceled: true });
   const openCreate = useUI((s) => s.openCreate);
@@ -62,7 +100,7 @@ export function IssueList({
                   <span className="text-faint">{rows.length}</span>
                 </button>
                 <button
-                  onClick={() => openCreate({ status, projectId: defaultProjectId })}
+                  onClick={() => openCreate({ status, projectId: defaultProjectId, moduleId: defaultModuleId })}
                   className="ml-auto rounded p-1 text-faint opacity-0 hover:bg-surface-3 hover:text-fg group-hover:opacity-100"
                   title={`New ${STATUS_META[status].label} issue`}
                 >
@@ -73,7 +111,7 @@ export function IssueList({
                 <motion.div layout>
                   <AnimatePresence initial={false}>
                     {rows.map((issue) => (
-                      <IssueRow key={issue.id} issue={issue} project={projects.find((p) => p.id === issue.projectId)} showProject={showProject} />
+                      <IssueRow key={issue.id} issue={issue} project={projects.find((p) => p.id === issue.projectId)} showProject={showProject} modules={modules} />
                     ))}
                   </AnimatePresence>
                   {rows.length === 0 && <div className="px-12 py-2.5 text-xs text-faint">No issues</div>}
@@ -87,7 +125,7 @@ export function IssueList({
   );
 }
 
-function IssueRow({ issue, project, showProject }: { issue: IssueDTO; project?: ProjectDTO; showProject?: boolean }) {
+function IssueRow({ issue, project, showProject, modules }: { issue: IssueDTO; project?: ProjectDTO; showProject?: boolean; modules?: ModuleDTO[] }) {
   const router = useRouter();
   const selected = useUI((s) => s.selectedIssueId === issue.id);
   const select = useUI((s) => s.select);
@@ -144,7 +182,11 @@ function IssueRow({ issue, project, showProject }: { issue: IssueDTO; project?: 
           }}
         />
       </div>
-      <span className={cn("min-w-0 flex-1 truncate", done ? "text-muted" : "text-fg")}>{issue.title}</span>
+      <span className={cn("flex min-w-0 flex-1 items-center gap-1.5", done ? "text-muted" : "text-fg")}>
+        {issue.parentId && <CornerDownRight className="size-3 shrink-0 text-faint" aria-label="Sub-issue" />}
+        <span className="truncate">{issue.title}</span>
+      </span>
+      <IssueMeta issue={issue} modules={modules} />
       <div className="hidden shrink-0 items-center gap-1 md:flex">
         {issue.labelIds.slice(0, 3).map((id) => {
           const l = labels?.find((x) => x.id === id);

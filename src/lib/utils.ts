@@ -53,3 +53,33 @@ export function between(a: number | undefined, b: number | undefined) {
   if (b === undefined) return a + 1;
   return (a + b) / 2;
 }
+
+/** "2026-12-28" → "Dec 28" (adds the year when it isn't this year). */
+export function formatDay(day: string, opts: { weekday?: boolean } = {}) {
+  const [y, m, d] = day.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    ...(y !== new Date().getFullYear() ? { year: "numeric" } : {}),
+    ...(opts.weekday ? { weekday: "short" } : {}),
+  });
+}
+
+/** Whole days from `from` to `to` (day keys). */
+export function dayDiff(from: string, to: string) {
+  const a = from.split("-").map(Number);
+  const b = to.split("-").map(Number);
+  return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86_400_000);
+}
+
+/** "today", "tomorrow", "in 3 days", "2 days ago", or a date further out. */
+export function relDay(day: string, today: string) {
+  const n = dayDiff(today, day);
+  if (n === 0) return "today";
+  if (n === 1) return "tomorrow";
+  if (n === -1) return "yesterday";
+  if (n > 1 && n < 14) return `in ${n} days`;
+  if (n < -1 && n > -14) return `${-n} days ago`;
+  return formatDay(day);
+}

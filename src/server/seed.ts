@@ -242,6 +242,102 @@ export async function seed() {
     },
   ]);
 
+  // ── Modules (Project → Module → Issue → Sub-issue)
+  const mods = await db
+    .insert(schema.modules)
+    .values([
+      { projectId: dsa.id, name: "Arrays, two pointers & search", sortOrder: 1, startDay: addDays(today, -14), targetDay: addDays(today, -2) },
+      { projectId: dsa.id, name: "Dynamic programming", sortOrder: 2, startDay: addDays(today, -4), targetDay: addDays(today, 10) },
+      { projectId: dsa.id, name: "Graphs, heaps & tries", sortOrder: 3, targetDay: addDays(today, 21) },
+      { projectId: sys.id, name: "DDIA · Part II (Distributed data)", sortOrder: 1, targetDay: addDays(today, 7) },
+      { projectId: sys.id, name: "Classic interview designs", sortOrder: 2 },
+      { projectId: llm.id, name: "Foundations", sortOrder: 1 },
+    ])
+    .returning();
+  const M = (name: string) => mods.find((m) => m.name.startsWith(name))!.id;
+  const place: [string, number][] = [
+    ["Sliding window", M("Arrays")],
+    ["Two pointers", M("Arrays")],
+    ["Binary search", M("Arrays")],
+    ["Dynamic programming", M("Dynamic")],
+    ["Graphs:", M("Graphs")],
+    ["Heap", M("Graphs")],
+    ["Tries", M("Graphs")],
+    ["DDIA Chapter 5", M("DDIA")],
+    ["DDIA Chapter 6", M("DDIA")],
+    ["Design a URL", M("Classic")],
+    ["Design a rate", M("Classic")],
+    ["Consistent hashing", M("DDIA")],
+    ["Read: Attention", M("Foundations")],
+    ["Reproduce a tiny GPT", M("Foundations")],
+  ];
+  for (const [prefix, moduleId] of place) {
+    const it = created.find((c) => c.title.startsWith(prefix));
+    if (it) await db.update(issues).set({ moduleId }).where(sql`id = ${it.id}`);
+  }
+  const due: [string, number][] = [
+    ["Graphs:", 1],
+    ["Design a URL", 0],
+    ["Survey: retrieval", 4],
+    ["Mock interview", -1],
+  ];
+  for (const [prefix, n] of due) {
+    const it = created.find((c) => c.title.startsWith(prefix));
+    if (it) await db.update(issues).set({ dueDay: addDays(today, n) }).where(sql`id = ${it.id}`);
+  }
+
+  // Sub-issues of the DP issue.
+  const subs = [
+    { t: "House Robber II (circular)", s: "done" },
+    { t: "Decode Ways", s: "in_progress" },
+    { t: "Coin Change (unbounded knapsack)", s: "todo" },
+  ];
+  for (const [k, x] of subs.entries()) {
+    number++;
+    const createdAt = now - 2 * D + k * H;
+    await db.insert(issues).values({
+      number,
+      projectId: dp.projectId,
+      moduleId: M("Dynamic"),
+      parentId: dp.id,
+      title: x.t,
+      status: x.s,
+      priority: 3,
+      sortOrder: 100 + k,
+      rewardXp: x.s === "done" ? 20 : 0,
+      completedAt: x.s === "done" ? createdAt + D : null,
+      createdAt,
+      updatedAt: createdAt,
+    });
+  }
+  await db.update(settings).set({ issueCounter: number }).where(sql`id = 1`);
+
+  // Spaced-repetition cards for things already studied.
+  const cards: [string, number, number, number][] = [
+    // title prefix, due in N days, interval, reps
+    ["Sliding window", 0, 3, 2],
+    ["Two pointers", 0, 1, 1],
+    ["DDIA Chapter 5", -1, 6, 3],
+    ["Binary search", 2, 3, 2],
+    ["Read: Attention", 5, 8, 3],
+  ];
+  for (const [prefix, n, interval, reps] of cards) {
+    const it = created.find((c) => c.title.startsWith(prefix));
+    if (!it) continue;
+    await db.insert(schema.reviews).values({
+      issueId: it.id,
+      dueDay: addDays(today, n),
+      intervalDays: interval,
+      reps,
+      ease: 2.5,
+      lastReviewedAt: now - interval * D,
+      createdAt: now - 10 * D,
+    });
+    for (let r = 0; r < reps; r++) {
+      await db.insert(schema.reviewLogs).values({ issueId: it.id, rating: r === 0 && reps > 2 ? 1 : 3, intervalDays: interval, xp: 7, day: addDays(today, -interval - r * 2) });
+    }
+  }
+
   // ── Habits, dailies, to-dos
   const hs = await db
     .insert(habits)

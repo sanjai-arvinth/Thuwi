@@ -38,7 +38,8 @@ export function TimerPill() {
   const { data: projects } = useProjects();
   useNow(1000, !!timer?.segmentStartedAt);
 
-  const issue = timer?.issueId ? issues?.find((i) => i.id === timer.issueId) : null;
+  const issue = timer?.issueIds.length ? issues?.find((i) => i.id === timer.issueIds[0]) : null;
+  const more = Math.max(0, (timer?.issueIds.length ?? 0) - 1);
   const project = timer?.projectId ? projects?.find((p) => p.id === timer.projectId) : null;
   const running = !!timer?.segmentStartedAt;
   const elapsed = timer ? timerElapsed(timer, skew) : 0;
@@ -46,7 +47,8 @@ export function TimerPill() {
   const len = timer && isPomo ? phaseLength(timer) : 0;
   const shown = isPomo ? Math.max(0, len - elapsed) : elapsed;
   const isBreak = timer?.phase === "break";
-  const href = issue ? `/issue/${issue.identifier}` : project ? `/projects/${project.slug}` : "/";
+  // A shared session lives on the dashboard, where you can see and change all its issues.
+  const href = more > 0 ? "/" : issue ? `/issue/${issue.identifier}` : project ? `/projects/${project.slug}` : "/";
 
   return (
     <AnimatePresence>
@@ -83,6 +85,7 @@ export function TimerPill() {
               <>
                 {issue && <span className="font-mono text-2xs text-muted">{issue.identifier}</span>}
                 <span className="truncate">{issue?.title ?? project?.name ?? "Focus"}</span>
+                {more > 0 && <span className="shrink-0 rounded-full bg-white/10 px-1.5 font-mono text-[10px] text-fg-2">+{more}</span>}
               </>
             )}
           </Link>

@@ -27,6 +27,7 @@ export async function getSettings(): Promise<SettingsDTO> {
     pomodoroFocusMin: s.pomodoroFocusMin,
     pomodoroBreakMin: s.pomodoroBreakMin,
     changeLogLimit: s.changeLogLimit,
+    autoReview: s.autoReview,
     sounds: { tier: sound("tier"), league: sound("league") },
   };
 }
@@ -322,6 +323,8 @@ export async function playerDTO(): Promise<PlayerDTO> {
   const st = await dayStats(today);
   const streak = p.streak + (p.qualifiedDay === today ? 1 : 0);
   const lv = levelFromXp(p.totalXp);
+  const { countDueReviews } = await import("./reviews");
+  const reviewsDue = await countDueReviews(today);
   return {
     username: currentScope().username,
     name: p.name,
@@ -340,6 +343,7 @@ export async function playerDTO(): Promise<PlayerDTO> {
       qualified: st.qualified,
       dailiesDue: st.dailiesDue,
       dailiesDone: st.dailiesDone,
+      reviewsDue,
     },
   };
 }

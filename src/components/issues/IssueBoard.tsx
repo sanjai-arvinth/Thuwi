@@ -23,13 +23,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useLabels, useUpdateIssue } from "@/hooks/data";
 import { BOARD_STATUSES, STATUS_META, type Status } from "@/lib/constants";
-import type { IssueDTO, ProjectDTO } from "@/lib/types";
+import type { IssueDTO, ModuleDTO, ProjectDTO } from "@/lib/types";
 import { between, cn } from "@/lib/utils";
 import { sfx } from "@/sfx/sound-engine";
 import { useUI } from "@/stores/ui";
 import { RowTimer } from "../timer/InlineTimer";
 import { PriorityIcon, StatusIcon } from "./icons";
 import { LabelChip } from "./pickers";
+import { IssueMeta } from "./IssueList";
 
 type Columns = Record<Status, number[]>;
 
@@ -49,13 +50,17 @@ const dropAnimation: DropAnimation = {
 export function IssueBoard({
   issues,
   projects,
+  modules,
   showProject,
   defaultProjectId,
+  defaultModuleId,
 }: {
   issues: IssueDTO[];
   projects: ProjectDTO[];
+  modules?: ModuleDTO[];
   showProject?: boolean;
   defaultProjectId?: number;
+  defaultModuleId?: number;
 }) {
   const update = useUpdateIssue();
   const byId = useMemo(() => new Map(issues.map((i) => [i.id, i])), [issues]);
@@ -148,11 +153,11 @@ export function IssueBoard({
     >
       <div className="flex h-full gap-3 overflow-x-auto overscroll-x-contain p-4 max-md:snap-x max-md:snap-mandatory max-md:scroll-px-4 max-md:px-4">
         {statuses.map((s) => (
-          <Column key={s} status={s} ids={cols[s]} onAdd={() => openCreate({ status: s, projectId: defaultProjectId })}>
+          <Column key={s} status={s} ids={cols[s]} onAdd={() => openCreate({ status: s, projectId: defaultProjectId, moduleId: defaultModuleId })}>
             {cols[s].map((id) => {
               const issue = byId.get(id);
               return issue ? (
-                <SortableCard key={id} issue={issue} project={projects.find((p) => p.id === issue.projectId)} showProject={showProject} />
+                <SortableCard key={id} issue={issue} project={projects.find((p) => p.id === issue.projectId)} showProject={showProject} modules={modules} />
               ) : null;
             })}
           </Column>
@@ -161,7 +166,7 @@ export function IssueBoard({
       <DragOverlay dropAnimation={dropAnimation}>
         {active ? (
           <motion.div initial={{ rotate: 0, scale: 1 }} animate={{ rotate: 2.5, scale: 1.04 }} transition={{ type: "spring", stiffness: 400, damping: 20 }}>
-            <Card issue={active} project={projects.find((p) => p.id === active.projectId)} showProject={showProject} overlay />
+            <Card issue={active} project={projects.find((p) => p.id === active.projectId)} showProject={showProject} modules={modules} overlay />
           </motion.div>
         ) : null}
       </DragOverlay>
@@ -197,7 +202,7 @@ function Column({ status, ids, children, onAdd }: { status: Status; ids: number[
   );
 }
 
-function SortableCard({ issue, project, showProject }: { issue: IssueDTO; project?: ProjectDTO; showProject?: boolean }) {
+function SortableCard({ issue, project, showProject, modules }: { issue: IssueDTO; project?: ProjectDTO; showProject?: boolean; modules?: ModuleDTO[] }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: issue.id,
     transition: { duration: 220, easing: "cubic-bezier(0.25, 1, 0.5, 1)" },
@@ -210,12 +215,24 @@ function SortableCard({ issue, project, showProject }: { issue: IssueDTO; projec
       {...listeners}
       className={cn("outline-none", isDragging && "opacity-30")}
     >
-      <Card issue={issue} project={project} showProject={showProject} />
+      <Card issue={issue} project={project} showProject={showProject} modules={modules} />
     </div>
   );
 }
 
-function Card({ issue, project, showProject, overlay }: { issue: IssueDTO; project?: ProjectDTO; showProject?: boolean; overlay?: boolean }) {
+function Card({
+  issue,
+  project,
+  showProject,
+  modules,
+  overlay,
+}: {
+  issue: IssueDTO;
+  project?: ProjectDTO;
+  showProject?: boolean;
+  modules?: ModuleDTO[];
+  overlay?: boolean;
+}) {
   const router = useRouter();
   const { data: labels } = useLabels();
   const selected = useUI((s) => s.selectedIssueId === issue.id);
@@ -250,6 +267,7 @@ function Card({ issue, project, showProject, overlay }: { issue: IssueDTO; proje
           const l = labels?.find((x) => x.id === id);
           return l ? <LabelChip key={id} name={l.name} color={l.color} /> : null;
         })}
+        <IssueMeta issue={issue} modules={modules} className="flex-wrap" />
       </div>
     </div>
   );

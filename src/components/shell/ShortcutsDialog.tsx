@@ -20,6 +20,7 @@ const GROUPS: [string, [string, string][]][] = [
     [
       ["G D", "Dashboard"],
       ["G I", "All issues"],
+      ["G R", "Reviews (spaced repetition)"],
       ["G H", "Habits & dailies"],
       ["G S", "Rewards shop"],
     ],
@@ -32,6 +33,13 @@ const GROUPS: [string, [string, string][]][] = [
       ["S", "Change status"],
       ["P", "Set priority"],
       ["B", "Toggle list / board"],
+    ],
+  ],
+  [
+    "Review session",
+    [
+      ["Space", "Show your notes"],
+      ["1 2 3 4", "Again · Hard · Good · Easy"],
     ],
   ],
   [

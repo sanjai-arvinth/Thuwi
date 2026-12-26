@@ -13,6 +13,7 @@ const Patch = z.object({
   pomodoroFocusMin: z.number().int().min(1).max(180).optional(),
   pomodoroBreakMin: z.number().int().min(1).max(60).optional(),
   changeLogLimit: z.number().int().min(5).max(1000).optional(),
+  autoReview: z.boolean().optional(),
 });
 
 export async function PATCH(req: Request) {

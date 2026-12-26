@@ -196,6 +196,8 @@ export function Menu<K extends string | number>({
                       key={it.key}
                       type="button"
                       onMouseEnter={() => setActive(i)}
+                      // Keep focus in the filter box, so you can type the next search right away.
+                      onMouseDown={(e) => filter && !sheet && e.preventDefault()}
                       onClick={() => choose(it.key)}
                       className={cn(
                         "flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-[13px] text-fg-2 max-md:gap-3 max-md:px-3 max-md:py-3 max-md:text-sm",

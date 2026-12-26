@@ -1,17 +1,19 @@
 "use client";
 
-import { Archive, ChevronRight, Trash } from "lucide-react";
+import { Archive, Boxes, ChevronDown, ChevronRight, Trash } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActivityTabs } from "@/components/activity/ActivityFeed";
 import { IssuesView, ViewToggle } from "@/components/issues/IssuesView";
+import { ModuleDates, ModulesGrid } from "@/components/modules/ModulesGrid";
+import { ProgressDial } from "@/components/ui/ProgressDial";
 import { StatusIcon } from "@/components/issues/icons";
 import { BarTimer } from "@/components/timer/InlineTimer";
 import { EditableMarkdown } from "@/components/ui/EditableMarkdown";
 import { Menu } from "@/components/ui/Menu";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { useIssues, useProjectMutations, useProjects } from "@/hooks/data";
+import { useIssues, useModules, useProjectMutations, useProjects } from "@/hooks/data";
 import { PROJECT_COLORS, STATUSES, STATUS_META } from "@/lib/constants";
 import { cn, formatDuration } from "@/lib/utils";
 
@@ -23,22 +25,56 @@ export default function ProjectPage() {
   const { data: projects = [], isLoading } = useProjects();
   const project = projects.find((p) => p.slug === slug);
   const { data: issues = [] } = useIssues(project?.id);
+  const { data: modules = [] } = useModules(project?.id);
   const { update, remove } = useProjectMutations();
-  const [tab, setTab] = useState<"issues" | "overview">("issues");
+  const [tab, setTab] = useState<"issues" | "modules" | "overview">("issues");
+  /** "all" | "none" | module id */
+  const [moduleFilter, setModuleFilter] = useState<"all" | "none" | number>("all");
 
   if (isLoading) return <div className="p-6 text-faint">Loading…</div>;
   if (!project) return <div className="p-6 text-muted">Project not found.</div>;
 
-  const total = issues.length;
-  const done = issues.filter((i) => i.status === "done").length;
+  const counted = issues.filter((i) => i.status !== "canceled");
+  const total = counted.length;
+  const done = counted.filter((i) => i.status === "done").length;
   const pct = total ? Math.round((done / total) * 100) : 0;
+  const shown =
+    moduleFilter === "all" ? issues : moduleFilter === "none" ? issues.filter((i) => !i.moduleId) : issues.filter((i) => i.moduleId === moduleFilter);
+  const filterLabel =
+    moduleFilter === "all" ? "All modules" : moduleFilter === "none" ? "No module" : (modules.find((m) => m.id === moduleFilter)?.name ?? "All modules");
 
   return (
     <div className="flex h-full flex-col">
       <PageHeader
+        wrap
         right={
           <>
             <BarTimer target={{ projectId: project.id }} totalSec={project.timeSec} label="Total time on this project" />
+            {tab === "issues" && modules.length > 0 && (
+              <Menu
+                align="end"
+                width={220}
+                items={[
+                  { key: "all", label: "All modules", selected: moduleFilter === "all" },
+                  ...modules.map((m) => ({ key: String(m.id), label: m.name, icon: <Boxes className="size-3.5 text-muted" />, hint: `${m.pct}%`, selected: moduleFilter === m.id })),
+                  { key: "none", label: "No module", selected: moduleFilter === "none" },
+                ]}
+                onSelect={(k) => setModuleFilter(k === "all" || k === "none" ? k : Number(k))}
+                trigger={(p) => (
+                  <button
+                    {...p}
+                    className={cn(
+                      "flex h-7 max-w-44 items-center gap-1.5 rounded-md border px-2 text-xs",
+                      moduleFilter === "all" ? "border-line bg-surface text-fg-2" : "border-accent/40 bg-accent/10 text-fg",
+                    )}
+                  >
+                    <Boxes className="size-3.5 shrink-0" />
+                    <span className="truncate max-sm:hidden">{filterLabel}</span>
+                    <ChevronDown className="size-3 shrink-0 text-faint" />
+                  </button>
+                )}
+              />
+            )}
             {tab === "issues" && <ViewToggle scope={project.slug} />}
           </>
         }
@@ -72,16 +108,17 @@ export default function ProjectPage() {
             e.stopPropagation();
             if (e.key === "Enter") (e.target as HTMLInputElement).blur();
           }}
-          className="min-w-0 max-w-64 bg-transparent font-medium text-fg outline-none"
+          className="min-w-0 max-w-64 flex-1 bg-transparent font-medium text-fg outline-none sm:flex-none"
         />
-        <div className="ml-2 flex h-7 items-center rounded-md p-0.5">
-          {(["issues", "overview"] as const).map((t) => (
+        <div className="ml-2 flex h-7 shrink-0 items-center rounded-md p-0.5 max-sm:ml-0">
+          {(["issues", "modules", "overview"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={cn("h-6 rounded px-2.5 text-xs capitalize", tab === t ? "bg-surface-3 text-fg" : "text-muted hover:text-fg-2")}
+              className={cn("h-6 rounded px-2.5 text-xs capitalize max-sm:px-1.5", tab === t ? "bg-surface-3 text-fg" : "text-muted hover:text-fg-2")}
             >
               {t}
+              {t === "modules" && modules.length > 0 && <span className="ml-1 font-mono text-2xs text-faint">{modules.length}</span>}
             </button>
           ))}
         </div>
@@ -89,7 +126,18 @@ export default function ProjectPage() {
 
       {tab === "issues" ? (
         <div className="min-h-0 flex-1">
-          <IssuesView scope={project.slug} issues={issues} projects={projects} defaultProjectId={project.id} />
+          <IssuesView
+            scope={project.slug}
+            issues={shown}
+            projects={projects}
+            modules={moduleFilter === "all" ? modules : undefined}
+            defaultProjectId={project.id}
+            defaultModuleId={typeof moduleFilter === "number" ? moduleFilter : undefined}
+          />
+        </div>
+      ) : tab === "modules" ? (
+        <div className="min-h-0 flex-1">
+          <ModulesGrid modules={modules} project={project} />
         </div>
       ) : (
         <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-10 px-8 py-8 max-sm:px-4 max-sm:py-6 lg:grid-cols-[minmax(0,1fr)_260px]">
@@ -108,11 +156,14 @@ export default function ProjectPage() {
           <aside className="space-y-6 text-xs">
             <div>
               <div className="mb-2 text-faint">Progress</div>
-              <div className="flex items-center gap-2">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-3">
-                  <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
+              <div className="flex items-center gap-3">
+                <ProgressDial pct={pct} size={64} />
+                <div className="text-fg-2">
+                  <div className="font-mono text-sm">
+                    {done}/{total}
+                  </div>
+                  <div className="text-2xs text-faint">issues done</div>
                 </div>
-                <span className="font-mono text-fg-2">{pct}%</span>
               </div>
               <div className="mt-3 space-y-1.5">
                 {STATUSES.map((s) => (
@@ -124,6 +175,27 @@ export default function ProjectPage() {
                 ))}
               </div>
             </div>
+            {modules.length > 0 && (
+              <div>
+                <div className="mb-2 text-faint">Modules</div>
+                <div className="space-y-1">
+                  {modules.map((m) => (
+                    <Link
+                      key={m.id}
+                      href={`/projects/${project.slug}/modules/${m.id}`}
+                      className="flex items-center gap-2 rounded-md px-1 py-1 text-fg-2 hover:bg-surface-2"
+                    >
+                      <ProgressDial pct={m.pct} size={22} label={false} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">{m.name}</span>
+                        <ModuleDates m={m} />
+                      </span>
+                      <span className="font-mono text-2xs text-faint">{m.pct}%</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
             <div>
               <div className="mb-2 text-faint">Time</div>
               <div className="flex justify-between text-fg-2">

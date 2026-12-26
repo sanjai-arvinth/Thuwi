@@ -1,19 +1,25 @@
 "use client";
 
 import { motion } from "motion/react";
-import { ArrowRight, Check, Flame, Trophy } from "lucide-react";
+import { ArrowRight, Boxes, Brain, CalendarDays, Check, Flame, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { ActivityFeed } from "@/components/activity/ActivityFeed";
 import { FocusBars, Heatmap, IssuesSolved, ProjectTime, RankHistory } from "@/components/dashboard/charts";
 import { RankBadge } from "@/components/game/RankBadge";
 import { StatusIcon } from "@/components/issues/icons";
+import { DueChip } from "@/components/issues/pickers";
+import { FocusCard } from "@/components/timer/FocusCard";
 import { RowTimer } from "@/components/timer/InlineTimer";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
-import { useHabits, useIssues, usePlayer, useProjects, useScoreHabit, useStats } from "@/hooks/data";
+import { ProgressDial } from "@/components/ui/ProgressDial";
+import { useHabits, useIssues, useModules, usePlayer, useProjects, useReviews, useScoreHabit, useStats } from "@/hooks/data";
+import { addDays, dayKey } from "@/lib/day";
+import { formatInterval } from "@/lib/srs";
+import type { IssueDTO, ProjectDTO } from "@/lib/types";
 import { useTodayRank } from "@/hooks/rank";
 import { LEAGUES, RANKS } from "@/lib/ranks";
-import { cn, formatDuration } from "@/lib/utils";
+import { cn, formatDuration, relDay } from "@/lib/utils";
 import { sfx } from "@/sfx/sound-engine";
 import { useUI } from "@/stores/ui";
 
@@ -114,7 +120,7 @@ function TodayRankCard({ stats }: { stats?: import("@/lib/types").StatsDTO }) {
   );
 }
 
-function FocusCard({ stats, goalSec }: { stats?: import("@/lib/types").StatsDTO; goalSec: number }) {
+function FocusChart({ stats, goalSec }: { stats?: import("@/lib/types").StatsDTO; goalSec: number }) {
   const [days, setDays] = useState<7 | 30>(7);
   return (
     <Card
@@ -141,6 +147,119 @@ function FocusCard({ stats, goalSec }: { stats?: import("@/lib/types").StatsDTO;
   );
 }
 
+function ReviewsCard() {
+  const { data } = useReviews();
+  const due = data ? data.cards.filter((c) => !c.suspended && c.dueDay <= data.today) : [];
+  const next = data?.cards.filter((c) => !c.suspended && c.dueDay > data.today).sort((a, b) => a.dueDay.localeCompare(b.dueDay))[0];
+  return (
+    <Card
+      title="Due for review"
+      right={
+        <Link href="/reviews" className="flex items-center gap-1 text-xs text-muted hover:text-fg">
+          All reviews <ArrowRight className="size-3" />
+        </Link>
+      }
+    >
+      {!data ? (
+        <div className="h-16" />
+      ) : due.length === 0 ? (
+        <div className="flex items-center gap-3 text-xs text-faint">
+          <Brain className="size-5 shrink-0 text-faint" />
+          <span>
+            {data.cards.length === 0
+              ? "Nothing scheduled. On any issue you've studied, choose “Add to spaced repetition”."
+              : next
+                ? `All caught up. Next review ${relDay(next.dueDay, data.today)}: ${next.title}`
+                : "All caught up."}
+          </span>
+        </div>
+      ) : (
+        <>
+          <div className="-mx-1 space-y-px">
+            {due.slice(0, 5).map((c) => (
+              <Link
+                key={c.issueId}
+                href={`/reviews?issue=${c.issueId}`}
+                className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] hover:bg-surface-2"
+              >
+                <Brain className="size-3.5 shrink-0 text-accent-2" />
+                <span className="w-14 shrink-0 font-mono text-2xs text-faint">{c.identifier}</span>
+                <span className="min-w-0 flex-1 truncate text-fg">{c.title}</span>
+                <span className="font-mono text-2xs text-faint">{c.reps === 0 ? "new" : formatInterval(c.intervalDays)}</span>
+              </Link>
+            ))}
+          </div>
+          <Link
+            href="/reviews"
+            className="mt-3 flex h-8 items-center justify-center gap-2 rounded-lg bg-accent/15 text-xs font-medium text-accent-2 hover:bg-accent/25"
+          >
+            <Brain className="size-3.5" /> Start review · {due.length} due
+          </Link>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function ModulesCard({ projects }: { projects: ProjectDTO[] }) {
+  const { data: modules = [] } = useModules();
+  const live = modules
+    .filter((m) => projects.some((p) => p.id === m.projectId && !p.archived))
+    .filter((m) => m.total > 0 && m.pct < 100)
+    .sort((a, b) => (a.targetDay ?? "9999").localeCompare(b.targetDay ?? "9999") || b.pct - a.pct)
+    .slice(0, 6);
+  if (!live.length) return null;
+  return (
+    <Card title="Modules in progress">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {live.map((m) => {
+          const p = projects.find((x) => x.id === m.projectId)!;
+          return (
+            <Link
+              key={m.id}
+              href={`/projects/${p.slug}/modules/${m.id}`}
+              className="flex items-center gap-2.5 rounded-lg border border-line-soft px-2.5 py-2 hover:border-line hover:bg-surface-2/60"
+            >
+              <ProgressDial pct={m.pct} size={40} />
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] text-fg">{m.name}</span>
+                <span className="flex items-center gap-1 truncate text-2xs text-faint">
+                  <span style={{ color: p.color }}>{p.icon}</span>
+                  {m.done}/{m.total}
+                  {m.targetDay && <> · <CalendarDays className="size-2.5" /> {relDay(m.targetDay, dayKey())}</>}
+                </span>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
+function DeadlinesCard({ issues }: { issues: IssueDTO[] }) {
+  const today = dayKey();
+  const soon = issues
+    .filter((i) => i.dueDay && i.status !== "done" && i.status !== "canceled" && i.dueDay <= addDays(today, 7))
+    .sort((a, b) => a.dueDay!.localeCompare(b.dueDay!) || a.priority - b.priority)
+    .slice(0, 6);
+  if (!soon.length) return null;
+  return (
+    <Card title="Due this week">
+      <div className="-mx-1">
+        {soon.map((i) => (
+          <Link key={i.id} href={`/issue/${i.identifier}`} className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] hover:bg-surface-2">
+            <StatusIcon status={i.status} />
+            <span className="w-14 shrink-0 font-mono text-2xs text-faint">{i.identifier}</span>
+            <span className="min-w-0 flex-1 truncate text-fg">{i.title}</span>
+            <DueChip day={i.dueDay} />
+          </Link>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 /** True after hydration — the date and greeting depend on the browser's clock and locale. */
 const useMounted = () => useSyncExternalStore(() => () => {}, () => true, () => false);
 
@@ -161,7 +280,7 @@ export default function Dashboard() {
   const qualified = player?.today.qualified;
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-8">
+    <div className="mx-auto max-w-6xl px-6 py-8 max-sm:px-3 max-sm:py-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="text-xs text-muted">
@@ -199,8 +318,12 @@ export default function Dashboard() {
         )}
       </div>
 
+      <div className="mt-6">
+        <FocusCard />
+      </div>
+
       {/* Overview — one joined panel, LeetCode-style */}
-      <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <Card title="Issues solved" right={<Link href="/issues" className="flex items-center gap-1 text-xs text-muted hover:text-fg">All issues <ArrowRight className="size-3" /></Link>}>
           <IssuesSolved issues={issues} />
         </Card>
@@ -240,6 +363,7 @@ export default function Dashboard() {
 
       <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="space-y-3">
+          <ReviewsCard />
           <Card
             title="Today's dailies"
             right={
@@ -320,7 +444,9 @@ export default function Dashboard() {
         </div>
 
         <div className="space-y-3">
-          <FocusCard stats={stats} goalSec={goalSec} />
+          <DeadlinesCard issues={issues} />
+          <ModulesCard projects={projects} />
+          <FocusChart stats={stats} goalSec={goalSec} />
           <Card title="Time by project · this week">{stats ? <ProjectTime stats={stats} projects={projects} /> : null}</Card>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { Columns3, LayoutList } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { isTypingTarget, cn } from "@/lib/utils";
-import type { IssueDTO, ProjectDTO } from "@/lib/types";
+import type { IssueDTO, ModuleDTO, ProjectDTO } from "@/lib/types";
 import { useUI } from "@/stores/ui";
 import { Kbd } from "../ui/Kbd";
 import { IssueBoard } from "./IssueBoard";
@@ -38,14 +38,18 @@ export function IssuesView({
   scope,
   issues,
   projects,
+  modules,
   showProject,
   defaultProjectId,
+  defaultModuleId,
 }: {
   scope: string;
   issues: IssueDTO[];
   projects: ProjectDTO[];
+  modules?: ModuleDTO[];
   showProject?: boolean;
   defaultProjectId?: number;
+  defaultModuleId?: number;
 }) {
   const view = useUI((s) => s.views[scope] ?? "list");
   const router = useRouter();
@@ -93,8 +97,8 @@ export function IssuesView({
   }, [scope, issues, router]);
 
   return view === "board" ? (
-    <IssueBoard issues={issues} projects={projects} showProject={showProject} defaultProjectId={defaultProjectId} />
+    <IssueBoard issues={issues} projects={projects} modules={modules} showProject={showProject} defaultProjectId={defaultProjectId} defaultModuleId={defaultModuleId} />
   ) : (
-    <IssueList issues={ordered} projects={projects} showProject={showProject} defaultProjectId={defaultProjectId} />
+    <IssueList issues={ordered} projects={projects} modules={modules} showProject={showProject} defaultProjectId={defaultProjectId} defaultModuleId={defaultModuleId} />
   );
 }

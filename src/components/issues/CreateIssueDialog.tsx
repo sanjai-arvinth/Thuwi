@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useCreateIssue, useProjects } from "@/hooks/data";
+import { useCreateIssue, useIssues, useProjects } from "@/hooks/data";
 import type { Priority, Status } from "@/lib/constants";
 import { sfx } from "@/sfx/sound-engine";
 import { useFx } from "@/stores/fx";
@@ -10,7 +10,7 @@ import { useUI } from "@/stores/ui";
 import { Dialog } from "../ui/Dialog";
 import { Switch } from "../ui/Switch";
 import { Kbd } from "../ui/Kbd";
-import { LabelPicker, PriorityPicker, ProjectPicker, StatusPicker } from "./pickers";
+import { DuePicker, LabelPicker, ModulePicker, PriorityPicker, ProjectPicker, StatusPicker } from "./pickers";
 
 export function CreateIssueDialog() {
   const open = useUI((s) => s.createOpen);
@@ -25,7 +25,11 @@ export function CreateIssueDialog() {
   const [status, setStatus] = useState<Status>("todo");
   const [priority, setPriority] = useState<Priority>(0);
   const [labelIds, setLabelIds] = useState<number[]>([]);
+  const [moduleId, setModuleId] = useState<number | null>(null);
+  const [dueDay, setDueDay] = useState<string | null>(null);
   const [more, setMore] = useState(false);
+  const { data: allIssues = [] } = useIssues();
+  const parent = defaults.parentId ? allIssues.find((i) => i.id === defaults.parentId) : undefined;
   const titleRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -35,6 +39,8 @@ export function CreateIssueDialog() {
     setStatus(defaults.status ?? "todo");
     setPriority(defaults.priority ?? 0);
     setLabelIds([]);
+    setModuleId(defaults.moduleId ?? null);
+    setDueDay(null);
     setProjectId(defaults.projectId ?? projects.find((p) => !p.archived)?.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -52,7 +58,7 @@ export function CreateIssueDialog() {
     if (!title.trim() || !projectId) return;
     sfx().pop();
     create.mutate(
-      { projectId, title, description, status, priority, labelIds },
+      { projectId, title, description, status, priority, labelIds, moduleId, dueDay, parentId: parent?.id ?? null },
       {
         onSuccess: (res) =>
           useFx.getState().toast({ tone: "neutral", title: `Created ${res.data.identifier}`, detail: res.data.title }),
@@ -81,9 +87,23 @@ export function CreateIssueDialog() {
         }}
       >
         <div className="flex items-center gap-1.5 px-4 pt-3.5 text-xs text-muted">
-          <ProjectPicker value={projectId} projects={projects} onChange={setProjectId} />
+          {parent ? (
+            <span className="flex min-w-0 items-center gap-1.5 text-fg-2">
+              <span className="font-mono text-2xs text-faint">{parent.identifier}</span>
+              <span className="truncate">{parent.title}</span>
+            </span>
+          ) : (
+            <ProjectPicker
+              value={projectId}
+              projects={projects}
+              onChange={(id) => {
+                setProjectId(id);
+                if (id !== projectId) setModuleId(null);
+              }}
+            />
+          )}
           <ChevronRight className="size-3 text-faint" />
-          <span>New issue</span>
+          <span>{parent ? "New sub-issue" : "New issue"}</span>
         </div>
         <input
           ref={titleRef}
@@ -104,6 +124,8 @@ export function CreateIssueDialog() {
           <StatusPicker value={status} onChange={setStatus} variant="chip" />
           <PriorityPicker value={priority} onChange={setPriority} variant="chip" />
           <LabelPicker value={labelIds} onChange={setLabelIds} />
+          {!parent && <ModulePicker projectId={projectId} value={moduleId} onChange={setModuleId} />}
+          <DuePicker value={dueDay} onChange={setDueDay} />
         </div>
         <div className="flex items-center gap-3 border-t border-line px-4 py-2.5">
           <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-muted">
